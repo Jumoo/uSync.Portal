@@ -3,6 +3,7 @@
   "symbolInfo": {
     "PortalVersion": { "longName": "portal-version", "shortName": "" },
     "HttpPort": { "longName": "port", "shortName": "" },
+    "HttpsPort": { "longName": "https-port", "shortName": "" },
     "skipRestore": { "longName": "no-restore", "shortName": "" }
   }
 }

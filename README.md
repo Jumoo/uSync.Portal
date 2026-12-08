@@ -29,7 +29,7 @@ dotnet new install uSync.Portal.Templates
 dotnet new usync-portal -n MyPortal
 ```
 
-Options: `--port` (the local HTTP port, default 5080) and `--portal-version` (the `uSync.Portal` version to reference, by default the template's own). Each site gets its own `UserSecretsId`.
+Options: `--https-port` and `--port` (the local HTTPS and HTTP ports, default 7080 and 5080) and `--portal-version` (the `uSync.Portal` version to reference, by default the template's own). Each site gets its own `UserSecretsId`.
 
 The packages aren't on nuget.org yet. Use the Jumoo nightly feed or a local pack (see [Packing locally](#packing-locally)).
 
@@ -102,6 +102,8 @@ Add providers under `Auth:Providers`, as many as you need, each under its own ke
 ```powershell
 dotnet run
 ```
+
+The default launch profile is `https` (https://localhost:7080, plus http on 5080), using the ASP.NET Core development certificate. Trust it once per machine with `dotnet dev-certs https --trust`. `dotnet run --launch-profile http` runs on HTTP only.
 
 A deployable folder (runs on IIS, App Service or any .NET 10 host):
 
