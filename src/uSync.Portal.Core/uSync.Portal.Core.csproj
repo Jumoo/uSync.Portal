@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>uSync.Portal</RootNamespace>
+    <Description>The uSync.Portal host: sites, sign-in, security, and the component model other packages plug into.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.*" />
+    <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="10.*" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>uSync.Portal component. Git deploys through a provider: branch state, deploy, recent runs, promote. Providers (GitHub, Azure DevOps...) come in their own packages.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../uSync.Portal.Core/uSync.Portal.Core.csproj" />
+  </ItemGroup>
+</Project>

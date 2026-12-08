@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>uSync.Portal.Site</RootNamespace>
+    <!-- kept from the spike, so existing user secrets still apply -->
+    <UserSecretsId>umbraco-sites-dashboard</UserSecretsId>
+  </PropertyGroup>
+
+  <!--
+    The portal and its built-in components. Add any other component package (or project) here:
+    components are found automatically at start-up.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../src/uSync.Portal/uSync.Portal.csproj" />
+  </ItemGroup>
+
+  <!--
+    dotnet publish builds the front end (Vite writes it to wwwroot) and ships it with the app,
+    so the publish folder is the whole portal. Pass -p:SkipFrontEnd=true to skip.
+  -->
+  <Target Name="BuildFrontEnd" BeforeTargets="ComputeFilesToPublish" Condition="'$(SkipFrontEnd)' != 'true'">
+    <Exec Command="npm ci" WorkingDirectory="$(MSBuildProjectDirectory)/.." Condition="!Exists('$(MSBuildProjectDirectory)/../node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)/.." />
+    <ItemGroup>
+      <FrontEndFiles Include="wwwroot/**" />
+      <ResolvedFileToPublish Include="@(FrontEndFiles->'%(FullPath)')" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>%(FrontEndFiles.Identity)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+</Project>

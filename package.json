@@ -1,0 +1,27 @@
+{
+  "name": "umbraco-dashboard",
+  "version": "1.0.0",
+  "description": "Umbraco sites dashboard spike (ASP.NET Core + Lit)",
+  "scripts": {
+    "server": "dotnet watch --project server run --no-hot-reload",
+    "app": "vite",
+    "start": "npm run build && dotnet run --project server",
+    "build": "tsc && vite build",
+    "typecheck": "tsc",
+    "publish": "dotnet publish server -c Release -o publish",
+    "secrets": "pwsh -File scripts/Set-LocalSecrets.ps1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "private": true,
+  "dependencies": {
+    "@umbraco-ui/uui": "^2.2.1",
+    "lit": "^3.3.3"
+  }
+}

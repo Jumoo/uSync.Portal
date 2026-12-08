@@ -1,0 +1,18 @@
+/* the light or dark UUI theme itself is added by theme.ts */
+@import '@umbraco-ui/uui/styles/uui-text.css';
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--uui-color-background);
+  color: var(--uui-color-text);
+}
+
+uui-toast-notification-container {
+  position: fixed;
+  inset: auto var(--uui-size-layout-1) var(--uui-size-layout-1) auto;
+  width: 420px;
+  max-width: calc(100vw - 2 * var(--uui-size-layout-1));
+  z-index: 10000;
+}

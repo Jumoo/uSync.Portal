@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>uSync.Portal component. uSync Publisher: push and pull settings, content and media between sites.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../uSync.Portal.Core/uSync.Portal.Core.csproj" />
+  </ItemGroup>
+</Project>

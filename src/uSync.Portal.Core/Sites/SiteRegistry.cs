@@ -1,0 +1,97 @@
+using Microsoft.Extensions.Options;
+
+namespace uSync.Portal.Sites;
+
+public class SiteConfig
+{
+    public string Id { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Group { get; set; }
+    public string Url { get; set; } = string.Empty;
+    public string? BackofficeUrl { get; set; }
+    public string ClientId { get; set; } = string.Empty;
+
+    /// <summary>
+    ///  configuration key that holds the client secret. Never the secret itself.
+    /// </summary>
+    public string SecretRef { get; set; } = string.Empty;
+
+    public List<string> Features { get; set; } = [];
+
+    public DeployConfig? Deploy { get; set; }
+
+    public bool Has(string feature) => Features.Contains(feature, StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>
+///  How to deploy a site: the provider (Type), and what that provider deploys.
+/// </summary>
+public class DeployConfig
+{
+    /// <summary>the deploy provider: "github", or any other a component registers</summary>
+    public string Type { get; set; } = "github";
+
+    /// <summary>the repository, in the provider's form (GitHub: owner/name)</summary>
+    public string Repo { get; set; } = string.Empty;
+
+    /// <summary>
+    ///  what the provider runs to deploy (GitHub: the workflow file, deploy.yml). Leave it out for
+    ///  a site that only tracks a branch (a dev copy): the portal shows whether it's in step, with
+    ///  no Deploy button.
+    /// </summary>
+    public string? Workflow { get; set; }
+
+    /// <summary>
+    ///  the branch this site tracks and deploys from. Fixed here: the dashboard never takes a ref
+    ///  from the browser.
+    /// </summary>
+    public string Ref { get; set; } = "main";
+
+    /// <summary>
+    ///  Optional: the branch this site's branch is promoted from (release/live from main).
+    ///  Promoting fast-forwards Ref to that branch's head; it never merges or forces.
+    /// </summary>
+    public string? PromoteFrom { get; set; }
+
+    /// <summary>inputs or variables passed to the deploy, also fixed in config</summary>
+    public Dictionary<string, string>? Inputs { get; set; }
+
+    /// <summary>anything else a provider needs (an Azure DevOps organisation and project, say)</summary>
+    public Dictionary<string, string>? Options { get; set; }
+}
+
+/// <summary>
+///  The shape of sites.json.
+/// </summary>
+public class SitesOptions
+{
+    public List<SiteConfig> Sites { get; set; } = [];
+}
+
+/// <summary>
+///  The sites the dashboard knows about, from sites.json. The file is watched, so
+///  editing it takes effect without a restart.
+/// </summary>
+public class SiteRegistry
+{
+    private readonly IOptionsMonitor<SitesOptions> _options;
+    private readonly IConfiguration _configuration;
+
+    public SiteRegistry(IOptionsMonitor<SitesOptions> options, IConfiguration configuration)
+    {
+        _options = options;
+        _configuration = configuration;
+    }
+
+    public IEnumerable<SiteConfig> All => _options.CurrentValue.Sites;
+
+    public SiteConfig? Get(string id)
+        => All.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    ///  secretRef is a configuration key, so the secret can come from user secrets,
+    ///  an environment variable (SiteSecrets__source) or Key Vault (SiteSecrets--source).
+    /// </summary>
+    public string? GetSecret(SiteConfig site)
+        => string.IsNullOrWhiteSpace(site.SecretRef) ? null : _configuration[site.SecretRef];
+}

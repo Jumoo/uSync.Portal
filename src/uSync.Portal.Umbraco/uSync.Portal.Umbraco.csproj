@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>uSync.Portal component. Umbraco CMS views: status, site details, thumbnails, indexes, cache, health checks and logs.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../uSync.Portal.Core/uSync.Portal.Core.csproj" />
+  </ItemGroup>
+</Project>

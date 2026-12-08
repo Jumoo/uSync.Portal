@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>uSync.Portal deploy provider for Azure DevOps: Azure Pipelines, Azure Repos branches and compares.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../uSync.Portal.Deploy/uSync.Portal.Deploy.csproj" />
+    <InternalsVisibleTo Include="uSync.Portal.Deploy.AzureDevOps.Tests" />
+  </ItemGroup>
+</Project>

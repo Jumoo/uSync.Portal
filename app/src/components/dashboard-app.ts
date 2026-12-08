@@ -1,0 +1,277 @@
+import { LitElement, css, html, nothing, svg } from 'lit';
+
+import { keyed } from 'lit/directives/keyed.js';
+
+import { api, describeError, type Site } from '../api.js';
+import { siteStates } from '../site-state.js';
+import { getTheme, toggleTheme, type Theme } from '../theme.js';
+
+// UUI's icon set has no sun or moon, so these two are drawn here (24px, stroke icons).
+const sunIcon = svg`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>`;
+const moonIcon = svg`<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>`;
+import './site-card.js';
+import './site-list.js';
+
+// the open site is in the address (#/site/<id>), so a reload or a shared link keeps it.
+const siteFromHash = () => decodeURIComponent(location.hash.match(/^#\/site\/(.+)$/)?.[1] ?? '');
+
+interface LoginProvider {
+  id: string;
+  name: string;
+}
+
+interface Me {
+  signedIn: boolean;
+  name?: string;
+  provider?: string;
+  isAdmin: boolean;
+  providers: LoginProvider[];
+}
+
+const loginUrl = (provider: string) => `/auth/login?provider=${encodeURIComponent(provider)}&returnUrl=/`;
+
+/** The page: header bar, the sites down the left, the open site on the right. */
+export class DashboardAppElement extends LitElement {
+  static properties = {
+    _sites: { state: true },
+    _error: { state: true },
+    _me: { state: true },
+    _signedOut: { state: true },
+    _theme: { state: true },
+    _selected: { state: true },
+  };
+
+  declare _selected?: string;
+
+  #onHash = () => {
+    const id = siteFromHash();
+    if (id && this._sites?.some((s) => s.id === id)) this._selected = id;
+  };
+
+  #select(id: string) {
+    this._selected = id;
+    history.replaceState(null, '', `#/site/${encodeURIComponent(id)}`);
+  }
+
+  declare _theme: Theme;
+
+  constructor() {
+    super();
+    this._theme = getTheme();
+  }
+
+  #toggleTheme() {
+    this._theme = toggleTheme();
+  }
+
+  declare _sites?: Site[];
+  declare _error?: string;
+  declare _me?: Me;
+  declare _signedOut?: boolean;
+
+  connectedCallback() {
+    super.connectedCallback();
+    window.addEventListener('hashchange', this.#onHash);
+    this.#load();
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('hashchange', this.#onHash);
+    super.disconnectedCallback();
+  }
+
+  async #load() {
+    const me = await api<Me>('me');
+    if (!me.ok) {
+      this._error = `Could not reach uSync.Portal: ${describeError(me)}`;
+      return;
+    }
+    this._me = me.body;
+
+    if (!me.body.signedIn) {
+      // one way in: go straight there, like the old SWA redirect did.
+      if (me.body.providers.length === 1 && !this._signedOut) location.href = loginUrl(me.body.providers[0].id);
+      return;
+    }
+    if (!me.body.isAdmin) return;
+
+    const sites = await api<Site[]>('sites');
+    if (!sites.ok) {
+      this._error = `Could not load sites: ${describeError(sites)}`;
+      return;
+    }
+    this._sites = sites.body;
+    const fromHash = siteFromHash();
+    this._selected = sites.body.some((s) => s.id === fromHash) ? fromHash : sites.body[0]?.id;
+    // every site's status up front, for the list; the open site reads the same copy.
+    for (const site of sites.body) siteStates.load(site);
+  }
+
+  async #signOut() {
+    await api('/auth/logout', { method: 'POST' });
+    this._sites = undefined;
+    this._signedOut = true;
+    await this.#load();
+  }
+
+  #renderSignIn() {
+    const me = this._me!;
+    return html`<uui-box class="gate" headline=${this._signedOut ? 'Signed out' : 'Sign in'}>
+      <p>Sign in to manage the sites.</p>
+      <div class="providers">
+        ${me.providers.map(
+          (p) => html`<uui-button look="primary" label="Sign in with ${p.name}" href=${loginUrl(p.id)}>Sign in with ${p.name}</uui-button>`,
+        )}
+      </div>
+    </uui-box>`;
+  }
+
+  #renderNoAccess() {
+    return html`<uui-box class="gate" headline="No access">
+      <p>You're signed in as <strong>${this._me!.name}</strong>, but you aren't one of uSync.Portal's admins.</p>
+      <p class="muted">Admins are listed in <code>Auth:Admins</code> in uSync.Portal's settings.</p>
+      <uui-button look="primary" label="Sign out" @click=${() => this.#signOut()}>Sign out</uui-button>
+    </uui-box>`;
+  }
+
+  render() {
+    const me = this._me;
+    const selected = this._sites?.find((s) => s.id === this._selected);
+
+    return html`
+      <header>
+        <span class="logo">uSync<span class="logo-part">.Portal</span></span>
+        ${me?.provider === 'dev' ? html`<uui-tag look="primary" color="warning">local dev login</uui-tag>` : nothing}
+        <span class="spacer"></span>
+        <uui-button class="theme" compact look="primary"
+          label=${this._theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          title=${this._theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          @click=${() => this.#toggleTheme()}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">${this._theme === 'dark' ? sunIcon : moonIcon}</svg>
+        </uui-button>
+        ${me?.signedIn
+          ? html`<span class="user"><uui-icon name="lock"></uui-icon>${me.name} (${me.provider})</span>
+              <uui-button look="primary" compact label="Sign out" @click=${() => this.#signOut()}>Sign out</uui-button>`
+          : nothing}
+      </header>
+      ${this._sites
+        ? html`<div class="split">
+            <nav aria-label="Sites">
+              <uds-site-list .sites=${this._sites} .selected=${this._selected}
+                @select=${(e: CustomEvent<string>) => this.#select(e.detail)}></uds-site-list>
+            </nav>
+            <main>
+              ${selected
+                ? keyed(selected.id, html`<uds-site-card .site=${selected} .allSites=${this._sites}></uds-site-card>`)
+                : html`<p class="muted">No sites in sites.json.</p>`}
+            </main>
+          </div>`
+        : html`<main>
+            ${me && !me.signedIn ? this.#renderSignIn() : nothing}
+            ${me?.signedIn && !me.isAdmin ? this.#renderNoAccess() : nothing}
+            ${this._error ? html`<p class="error">${this._error}</p>` : nothing}
+            ${!this._error && (!me || me.isAdmin) ? html`<uui-loader-bar></uui-loader-bar>` : nothing}
+          </main>`}
+    `;
+  }
+
+  static styles = css`
+    :host {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: var(--uui-size-space-4);
+      height: 60px;
+      padding: 0 var(--uui-size-layout-1);
+      background: var(--uui-color-header-surface);
+      color: var(--uui-color-header-contrast);
+    }
+    .logo {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .logo-part {
+      font-weight: 400;
+      opacity: 0.8;
+    }
+    .spacer {
+      flex: 1;
+    }
+    .theme svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .user {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--uui-size-space-2);
+      opacity: 0.85;
+    }
+    .split {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+    }
+    nav {
+      overflow-y: auto;
+      background: var(--uui-color-surface);
+      border-right: 1px solid var(--uui-color-border);
+      padding-bottom: var(--uui-size-space-5);
+    }
+    main {
+      overflow-y: auto;
+      padding: var(--uui-size-layout-1);
+    }
+    /* the open site fills the pane and scrolls its own body under a fixed header */
+    .split main {
+      overflow: hidden;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .split main > uds-site-card {
+      flex: 1;
+      min-height: 0;
+    }
+    @media (max-width: 800px) {
+      .split {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      nav {
+        max-height: 40vh;
+        border-right: none;
+        border-bottom: 1px solid var(--uui-color-border);
+      }
+    }
+    .error {
+      color: var(--uui-color-danger-standalone);
+    }
+    .gate {
+      max-width: 480px;
+      margin: var(--uui-size-layout-3) auto;
+    }
+    .providers {
+      display: flex;
+      flex-direction: column;
+      gap: var(--uui-size-space-3);
+    }
+    .muted {
+      color: var(--uui-color-text-alt);
+    }
+  `;
+}
+
+customElements.define('uds-dashboard-app', DashboardAppElement);

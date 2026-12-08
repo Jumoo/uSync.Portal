@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>uSync.Portal deploy provider for GitHub: GitHub Actions workflows, branches and compares.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../uSync.Portal.Deploy/uSync.Portal.Deploy.csproj" />
+  </ItemGroup>
+</Project>

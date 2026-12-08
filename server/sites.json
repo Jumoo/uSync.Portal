@@ -1,0 +1,155 @@
+{
+  "sites": [
+    {
+      "id": "source",
+      "name": "UmbDashboard Source",
+      "group": "Local test pair",
+      "url": "https://localhost:49544",
+      "backofficeUrl": "https://umbdashboard-source.dev.localhost:49544/umbraco",
+      "clientId": "umbraco-back-office-mcp",
+      "secretRef": "SiteSecrets:source",
+      "features": [
+        "indexes",
+        "cache",
+        "health",
+        "logs",
+        "usync",
+        "publisher"
+      ]
+    },
+    {
+      "id": "target",
+      "name": "UmbDashboard Target",
+      "group": "Local test pair",
+      "url": "https://localhost:49546",
+      "backofficeUrl": "https://umbdashboard-target.dev.localhost:49546/umbraco",
+      "clientId": "umbraco-back-office-mcp",
+      "secretRef": "SiteSecrets:target",
+      "features": [
+        "indexes",
+        "cache",
+        "health",
+        "logs",
+        "usync",
+        "publisher"
+      ]
+    },
+    {
+      "id": "deploytest-dev",
+      "name": "DeployTest dev",
+      "group": "Deploy test",
+      "url": "https://localhost:54611",
+      "backofficeUrl": "https://deploytest.dev.localhost:54611/umbraco",
+      "clientId": "umbraco-back-office-mcp",
+      "secretRef": "SiteSecrets:deploytest-dev",
+      "features": [
+        "indexes",
+        "cache",
+        "health",
+        "logs",
+        "usync",
+        "publisher",
+        "deploy"
+      ],
+      "deploy": {
+        "type": "github",
+        "repo": "KevinJump/umbraco-deploy-test",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "deploytest-stage",
+      "name": "DeployTest stage",
+      "group": "Deploy test",
+      "url": "http://localhost:8091",
+      "clientId": "umbraco-back-office-dashboard",
+      "secretRef": "SiteSecrets:deploytest-stage",
+      "features": [
+        "indexes",
+        "cache",
+        "health",
+        "logs",
+        "usync",
+        "publisher",
+        "deploy"
+      ],
+      "deploy": {
+        "type": "github",
+        "repo": "KevinJump/umbraco-deploy-test",
+        "workflow": "deploy.yml",
+        "ref": "main",
+        "inputs": {
+          "target": "stage"
+        }
+      }
+    },
+    {
+      "id": "deploytest-live",
+      "name": "DeployTest live",
+      "group": "Deploy test",
+      "url": "http://localhost:8092",
+      "clientId": "umbraco-back-office-dashboard",
+      "secretRef": "SiteSecrets:deploytest-live",
+      "features": [
+        "indexes",
+        "cache",
+        "health",
+        "logs",
+        "usync",
+        "publisher",
+        "deploy"
+      ],
+      "deploy": {
+        "type": "github",
+        "repo": "KevinJump/umbraco-deploy-test",
+        "workflow": "deploy.yml",
+        "ref": "release/live",
+        "promoteFrom": "main",
+        "inputs": {
+          "target": "live"
+        }
+      }
+    },
+    {
+      "id": "devops-stage",
+      "name": "DeployTest stage (Azure DevOps)",
+      "group": "Deploy test (Azure DevOps)",
+      "url": "http://localhost:8091",
+      "clientId": "umbraco-back-office-dashboard",
+      "secretRef": "SiteSecrets:deploytest-stage",
+      "features": [
+        "deploy"
+      ],
+      "deploy": {
+        "type": "azure-devops",
+        "repo": "portal test site/portal test site",
+        "ref": "main",
+        "workflow": "DeployTest deploy",
+        "inputs": {
+          "target": "stage"
+        }
+      }
+    },
+    {
+      "id": "devops-live",
+      "name": "DeployTest live (Azure DevOps)",
+      "group": "Deploy test (Azure DevOps)",
+      "url": "http://localhost:8092",
+      "clientId": "umbraco-back-office-dashboard",
+      "secretRef": "SiteSecrets:deploytest-live",
+      "features": [
+        "deploy"
+      ],
+      "deploy": {
+        "type": "azure-devops",
+        "repo": "portal test site/portal test site",
+        "ref": "release/live",
+        "promoteFrom": "main",
+        "workflow": "DeployTest deploy",
+        "inputs": {
+          "target": "live"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/uSync.Portal.Core/uSync.Portal.Core.csproj" />
+    <Project Path="src/uSync.Portal.Umbraco/uSync.Portal.Umbraco.csproj" />
+    <Project Path="src/uSync.Portal.Publisher/uSync.Portal.Publisher.csproj" />
+    <Project Path="src/uSync.Portal.Deploy/uSync.Portal.Deploy.csproj" />
+    <Project Path="src/uSync.Portal.Deploy.GitHub/uSync.Portal.Deploy.GitHub.csproj" />
+    <Project Path="src/uSync.Portal.Deploy.AzureDevOps/uSync.Portal.Deploy.AzureDevOps.csproj" />
+    <Project Path="src/uSync.Portal/uSync.Portal.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/uSync.Portal.Deploy.AzureDevOps.Tests/uSync.Portal.Deploy.AzureDevOps.Tests.csproj" />
+  </Folder>
+  <Project Path="server/uSync.Portal.Site.csproj" />
+</Solution>
