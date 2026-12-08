@@ -6,7 +6,8 @@ import { defineConfig, type Plugin } from 'vite';
 // front end into server/wwwroot, where the app serves it itself.
 const backend = 'http://localhost:5080';
 // _content: component packages' client files (Razor class library static web assets).
-const proxied = ['/api', '/auth', '/signin-github', '/signin-oidc', '/_content'];
+// /signin-: every provider's login callback (/signin-{key}).
+const proxied = ['/api', '/auth', '/signin-', '/_content'];
 
 /** The SDK components import, at a fixed URL (see app/src/sdk.ts). */
 const sdkUrl = '/sdk/portal.js';
