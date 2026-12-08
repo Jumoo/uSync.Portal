@@ -126,7 +126,8 @@
       "clientId": "umbraco-back-office-dashboard",
       "secretRef": "SiteSecrets:deploytest-stage",
       "features": [
-        "deploy"
+        "deploy",
+        "iis"
       ],
       "deploy": {
         "type": "azure-devops",
@@ -136,6 +137,9 @@
         "inputs": {
           "target": "stage"
         }
+      },
+      "iis": {
+        "site": "DeployTest-stage"
       }
     },
     {
@@ -146,7 +150,8 @@
       "clientId": "umbraco-back-office-dashboard",
       "secretRef": "SiteSecrets:deploytest-live",
       "features": [
-        "deploy"
+        "deploy",
+        "iis"
       ],
       "deploy": {
         "type": "azure-devops",
@@ -157,6 +162,9 @@
         "inputs": {
           "target": "live"
         }
+      },
+      "iis": {
+        "site": "DeployTest-live"
       }
     }
   ]
