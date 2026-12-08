@@ -9,7 +9,9 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "useDefineForClassFields": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": { "@usync/portal": ["./app/src/sdk.ts"] }
   },
-  "include": ["app/src"]
+  "include": ["app/src", "src/*/client"],
+  "exclude": ["src/*/client/vite.config.ts"]
 }

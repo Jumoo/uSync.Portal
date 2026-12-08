@@ -71,7 +71,8 @@
         "logs",
         "usync",
         "publisher",
-        "deploy"
+        "deploy",
+        "iis"
       ],
       "deploy": {
         "type": "github",
@@ -81,6 +82,9 @@
         "inputs": {
           "target": "stage"
         }
+      },
+      "iis": {
+        "site": "DeployTest-stage"
       }
     },
     {
@@ -97,7 +101,8 @@
         "logs",
         "usync",
         "publisher",
-        "deploy"
+        "deploy",
+        "iis"
       ],
       "deploy": {
         "type": "github",
@@ -108,6 +113,9 @@
         "inputs": {
           "target": "live"
         }
+      },
+      "iis": {
+        "site": "DeployTest-live"
       }
     },
     {

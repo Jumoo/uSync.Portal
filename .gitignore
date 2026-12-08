@@ -7,3 +7,5 @@ publish/
 *.user
 .vs/
 .vscode/
+# component views, built into each component's wwwroot by its csproj
+src/*/wwwroot/*.js

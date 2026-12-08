@@ -1,0 +1,15 @@
+{
+  "name": "uSync.Portal.Iis",
+  "extensions": [
+    {
+      "type": "siteView",
+      "alias": "uds.siteView.iis",
+      "name": "IIS",
+      "weight": 950,
+      "js": "iis-panel.js",
+      "elementName": "uds-iis-panel",
+      "meta": { "label": "IIS", "icon": "settings", "ownBox": true },
+      "conditions": { "feature": "iis" }
+    }
+  ]
+}
