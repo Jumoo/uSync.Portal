@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Version.props" />
+
+  <!--
+    dotnet new templates for uSync.Portal: dotnet new install uSync.Portal.Templates, then
+    dotnet new usync-portal. The template's default package version is this package's version,
+    stamped into template.json when packing.
+  -->
+  <PropertyGroup>
+    <PackageId>uSync.Portal.Templates</PackageId>
+    <PackageType>Template</PackageType>
+    <Title>uSync.Portal templates</Title>
+    <Authors>Jumoo</Authors>
+    <Description>dotnet new templates for uSync.Portal: usync-portal makes a portal site that references the uSync.Portal package.</Description>
+    <PackageTags>dotnet-new;templates;uSync;Umbraco;portal</PackageTags>
+    <PackageProjectUrl>https://github.com/Jumoo/uSync.Portal</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Jumoo/uSync.Portal</RepositoryUrl>
+
+    <TargetFramework>net10.0</TargetFramework>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);StampTemplateVersion</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <TemplateConfig Include="content/*/.template.config/template.json" />
+    <Content Include="content/**" Exclude="content/**/bin/**;content/**/obj/**;@(TemplateConfig)" PackagePath="content" />
+  </ItemGroup>
+
+  <!-- each template.json, with PORTAL_PACKAGE_VERSION_DEFAULT set to this package's version. -->
+  <Target Name="StampTemplateVersion">
+    <PropertyGroup>
+      <_StampedRoot>$(IntermediateOutputPath)stamped/</_StampedRoot>
+    </PropertyGroup>
+    <ItemGroup>
+      <_TemplateConfig Include="@(TemplateConfig)" StampedPath="$(_StampedRoot)%(RecursiveDir)template.json" />
+    </ItemGroup>
+    <MakeDir Directories="@(_TemplateConfig->'%(StampedPath)'->'%(RootDir)%(Directory)')" />
+    <WriteLinesToFile File="%(_TemplateConfig.StampedPath)" Lines="$([System.IO.File]::ReadAllText('%(_TemplateConfig.FullPath)').Replace('PORTAL_PACKAGE_VERSION_DEFAULT', '$(PackageVersion)'))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="%(_TemplateConfig.StampedPath)" PackagePath="content/%(_TemplateConfig.RecursiveDir)" />
+    </ItemGroup>
+  </Target>
+</Project>

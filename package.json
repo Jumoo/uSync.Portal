@@ -5,11 +5,12 @@
   "scripts": {
     "server": "dotnet watch --project server run --no-hot-reload",
     "app": "vite",
-    "start": "npm run build && dotnet run --project server",
+    "start": "dotnet run --project server",
     "build": "tsc && vite build",
     "typecheck": "tsc",
     "publish": "dotnet publish server -c Release -o publish",
-    "secrets": "pwsh -File scripts/Set-LocalSecrets.ps1"
+    "secrets": "pwsh -File scripts/Set-LocalSecrets.ps1",
+    "pack:local": "pwsh -File scripts/Pack-Local.ps1"
   },
   "keywords": [],
   "author": "",

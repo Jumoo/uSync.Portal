@@ -3,7 +3,8 @@ import { defineConfig, type Plugin } from 'vite';
 // The ASP.NET app (server/) serves the API and the login endpoints on 5080.
 // In dev, Vite serves the front end on 5173 and proxies the rest to it, keeping the
 // Host header so login callbacks come back to 5173. `npm run build` writes the
-// front end into server/wwwroot, where the app serves it itself.
+// front end into src/uSync.Portal.Client/wwwroot, which ships as static web assets served at the
+// site root (see that csproj).
 const backend = 'http://localhost:5080';
 // _content: component packages' client files (Razor class library static web assets).
 // /signin-: every provider's login callback (/signin-{key}).
@@ -28,7 +29,7 @@ export default defineConfig({
   root: 'app',
   plugins: [devSdk()],
   build: {
-    outDir: '../server/wwwroot',
+    outDir: '../src/uSync.Portal.Client/wwwroot',
     emptyOutDir: true,
     target: 'es2022',
     rollupOptions: {

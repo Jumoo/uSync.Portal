@@ -2,6 +2,10 @@ node_modules/
 bin/
 obj/
 server/wwwroot/
+# the built front end (npm run build), shipped by uSync.Portal.Client
+src/uSync.Portal.Client/wwwroot/
+# local packs (scripts/Pack-Local.ps1)
+artifacts/
 publish/
 .env
 *.user

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/uSync.Portal.Core/uSync.Portal.Core.csproj" />
+    <Project Path="src/uSync.Portal.Client/uSync.Portal.Client.csproj" />
     <Project Path="src/uSync.Portal.Umbraco/uSync.Portal.Umbraco.csproj" />
     <Project Path="src/uSync.Portal.Publisher/uSync.Portal.Publisher.csproj" />
     <Project Path="src/uSync.Portal.Deploy/uSync.Portal.Deploy.csproj" />
@@ -12,6 +13,9 @@
   <Folder Name="/tests/">
     <Project Path="tests/uSync.Portal.Core.Tests/uSync.Portal.Core.Tests.csproj" />
     <Project Path="tests/uSync.Portal.Deploy.AzureDevOps.Tests/uSync.Portal.Deploy.AzureDevOps.Tests.csproj" />
+  </Folder>
+  <Folder Name="/templates/">
+    <Project Path="templates/uSync.Portal.Templates.csproj" />
   </Folder>
   <Project Path="server/uSync.Portal.Site.csproj" />
 </Solution>

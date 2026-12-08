@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Jumoo",
+  "classifications": [ "Web", "uSync", "Umbraco" ],
+  "identity": "uSync.Portal.Site",
+  "groupIdentity": "uSync.Portal.Site",
+  "name": "uSync.Portal site",
+  "description": "A uSync.Portal site: a dashboard for your Umbraco sites, from the uSync.Portal package.",
+  "shortName": "usync-portal",
+  "sourceName": "PortalSite",
+  "defaultName": "PortalSite",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" },
+  "guids": [ "662cc3d3-cfce-4ab2-99a2-13ce083ddd95" ],
+  "symbols": {
+    "PortalVersion": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "The version of the uSync.Portal package the site references.",
+      "defaultValue": "PORTAL_PACKAGE_VERSION_DEFAULT",
+      "replaces": "PORTAL_PACKAGE_VERSION"
+    },
+    "HttpPort": {
+      "type": "parameter",
+      "datatype": "integer",
+      "description": "The port the site listens on when run locally (http://localhost:<port>).",
+      "defaultValue": "5080",
+      "replaces": "PORTAL_HTTP_PORT"
+    },
+    "skipRestore": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Don't restore the project after creating it.",
+      "defaultValue": "false"
+    }
+  },
+  "primaryOutputs": [ { "path": "PortalSite.csproj" } ],
+  "postActions": [
+    {
+      "condition": "(!skipRestore)",
+      "description": "Restore the NuGet packages the site needs.",
+      "manualInstructions": [ { "text": "Run 'dotnet restore'" } ],
+      "actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
+      "continueOnError": true
+    }
+  ]
+}

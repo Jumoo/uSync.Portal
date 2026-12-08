@@ -1,0 +1,9 @@
+<Project>
+  <!--
+    The one version of every uSync.Portal package, the template included. Test packs add a
+    prerelease suffix (a VersionSuffix such as local.1, see scripts/Pack-Local.ps1).
+  -->
+  <PropertyGroup>
+    <VersionPrefix>0.1.0</VersionPrefix>
+  </PropertyGroup>
+</Project>

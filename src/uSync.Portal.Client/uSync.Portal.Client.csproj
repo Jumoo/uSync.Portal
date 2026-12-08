@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!--
+    The portal's front end (app/, built by Vite) as static web assets. The base path is / rather
+    than _content/uSync.Portal.Client/, because the portal needs index.html at /, its bundles under
+    /assets/ and the SDK module at exactly /sdk/portal.js (components import it from there).
+    A site gets these files with no front-end build of its own; dotnet publish copies them to
+    wwwroot.
+  -->
+  <PropertyGroup>
+    <Description>uSync.Portal front end: the built portal app, served at the site root.</Description>
+    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+
+  <!--
+    Builds app/ into wwwroot with Vite (npm run build), from the repo root where node_modules is.
+    Only when the source changed. Pass -p:SkipFrontEnd=true to skip.
+  -->
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildProjectDirectory)/../..</RepoRoot>
+    <ClientOutput>wwwroot/index.html</ClientOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClientSource Include="$(RepoRoot)/app/**/*" />
+    <ClientSource Include="$(RepoRoot)/vite.config.ts;$(RepoRoot)/tsconfig.json;$(RepoRoot)/package.json" />
+  </ItemGroup>
+  <Target Name="BuildPortalApp" BeforeTargets="AssignTargetPaths" Inputs="@(ClientSource)" Outputs="$(ClientOutput)" Condition="'$(SkipFrontEnd)' != 'true'">
+    <Exec Command="npm ci" WorkingDirectory="$(RepoRoot)" Condition="!Exists('$(RepoRoot)/node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(RepoRoot)" />
+    <!-- Vite empties wwwroot and the bundle names carry a hash: list the files again. -->
+    <ItemGroup>
+      <Content Remove="wwwroot/**" />
+      <Content Include="wwwroot/**" ExcludeFromSingleFile="true" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>
