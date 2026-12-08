@@ -96,6 +96,48 @@ type ManifestJson = Omit<ManifestSiteView, 'element'> & { js: string };
 interface ManifestFile {
   name?: string;
   extensions: ManifestJson[];
+  /**
+   * Icons the component brings, beyond UUI's essential set: icon name to an SVG file, relative
+   * to the manifest. A view can then use the name as its `meta.icon`, e.g. an Umbraco icon name.
+   */
+  icons?: Record<string, string>;
+}
+
+/**
+ * import() can't revalidate a module the browser cached, so ask for the module's current version
+ * first (its ETag) and import that version's URL: a new build of a component loads its new view.
+ */
+async function importFresh(module: URL) {
+  const url = new URL(module);
+  try {
+    const head = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
+    const version = head.headers.get('etag') ?? head.headers.get('last-modified');
+    if (version) url.searchParams.set('v', version.replace(/\W/g, ''));
+  } catch {
+    // no version: import it as it is.
+  }
+  return import(/* @vite-ignore */ url.href);
+}
+
+/** Fetches a component's icons and adds them to the page's icon registry (see index.html). */
+async function defineIcons(icons: Record<string, string>, base: URL) {
+  const registry = (document.querySelector('uui-icon-registry-essential') as
+    { registry?: { defineIcon(name: string, svg: string): void } } | null)?.registry;
+  if (!registry) return;
+
+  await Promise.all(
+    Object.entries(icons).map(async ([name, file]) => {
+      try {
+        const response = await fetch(new URL(file, base), { cache: 'no-cache' });
+        if (!response.ok) throw new Error(`${response.status}`);
+        const svg = await response.text();
+        if (!svg.trimStart().startsWith('<svg')) throw new Error('not an svg');
+        registry.defineIcon(name, svg);
+      } catch (e) {
+        console.warn(`uSync.Portal: could not load icon ${name} from ${file}`, e);
+      }
+    }),
+  );
 }
 
 /**
@@ -109,14 +151,17 @@ export async function loadServerExtensions() {
   await Promise.all(
     list.body.manifests.map(async (url) => {
       try {
-        const response = await fetch(url);
+        // component files are served without Cache-Control, so the browser would guess how long
+        // to keep them: always revalidate, so an updated component shows at once.
+        const response = await fetch(url, { cache: 'no-cache' });
         if (!response.ok) throw new Error(`${response.status}`);
         const file = (await response.json()) as ManifestFile;
         const base = new URL(url, location.href);
+        if (file.icons) await defineIcons(file.icons, base);
         extensions.registerMany(
           file.extensions.map(({ js, ...m }) => {
-            const module = new URL(js, base).href;
-            return { ...m, element: () => import(/* @vite-ignore */ module) };
+            const module = new URL(js, base);
+            return { ...m, element: () => importFresh(module) };
           }),
         );
       } catch (e) {
