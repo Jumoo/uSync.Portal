@@ -1,17 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The one package a portal site references: the host and every built-in component. -->
+  <!-- The one package a portal site references: the host, the front end and every built-in component. -->
   <PropertyGroup>
-    <Description>uSync.Portal with its built-in components.</Description>
+    <Description>uSync.Portal, ready to host: the portal, its front end and every built-in component. The one package a portal site references.</Description>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
+  <!--
+    PrivateAssets none: the packages' build assets (the static web assets of the front end and
+    the component views) must flow on to the site that references this package.
+  -->
   <ItemGroup>
-    <ProjectReference Include="../uSync.Portal.Core/uSync.Portal.Core.csproj" />
-    <ProjectReference Include="../uSync.Portal.Umbraco/uSync.Portal.Umbraco.csproj" />
-    <ProjectReference Include="../uSync.Portal.Publisher/uSync.Portal.Publisher.csproj" />
-    <ProjectReference Include="../uSync.Portal.Deploy/uSync.Portal.Deploy.csproj" />
-    <ProjectReference Include="../uSync.Portal.Deploy.GitHub/uSync.Portal.Deploy.GitHub.csproj" />
-    <ProjectReference Include="../uSync.Portal.Deploy.AzureDevOps/uSync.Portal.Deploy.AzureDevOps.csproj" />
-    <ProjectReference Include="../uSync.Portal.Iis/uSync.Portal.Iis.csproj" />
+    <ProjectReference Include="../uSync.Portal.Core/uSync.Portal.Core.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../uSync.Portal.Client/uSync.Portal.Client.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../uSync.Portal.Umbraco/uSync.Portal.Umbraco.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../uSync.Portal.Publisher/uSync.Portal.Publisher.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../uSync.Portal.Deploy/uSync.Portal.Deploy.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../uSync.Portal.Deploy.GitHub/uSync.Portal.Deploy.GitHub.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../uSync.Portal.Deploy.AzureDevOps/uSync.Portal.Deploy.AzureDevOps.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../uSync.Portal.Iis/uSync.Portal.Iis.csproj" PrivateAssets="none" />
   </ItemGroup>
 </Project>

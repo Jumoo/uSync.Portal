@@ -1,12 +1,15 @@
 <Project>
+  <Import Project="../Version.props" />
   <!-- shared by every uSync.Portal library: ASP.NET Core class libraries on .NET 10 -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.1.0</Version>
     <Authors>Jumoo</Authors>
     <Product>uSync.Portal</Product>
+    <PackageProjectUrl>https://github.com/Jumoo/uSync.Portal</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Jumoo/uSync.Portal</RepositoryUrl>
+    <PackageTags>uSync;Umbraco;portal;dashboard</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

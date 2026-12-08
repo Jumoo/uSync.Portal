@@ -30,16 +30,17 @@ public static class PortalHostExtensions
     /// </summary>
     public static WebApplicationBuilder AddUSyncPortal(this WebApplicationBuilder builder, Action<PortalBuilder>? configure = null)
     {
-        // Vite builds the front end into wwwroot. Make sure it exists (and is watched) even when
-        // the app starts before the first `npm run build`, as it does in dev.
+        // The site's own wwwroot (it may have none: the front end comes from a package). Make sure
+        // it exists, so there's always a web root to serve from and watch.
         var webRoot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
         Directory.CreateDirectory(webRoot);
         builder.Environment.WebRootPath = webRoot;
         builder.Environment.WebRootFileProvider = new PhysicalFileProvider(webRoot);
 
-        // component packages ship their client files as static web assets (_content/{package}/).
-        // Setting the web root above drops the ones the host added, so add them back. After a
-        // publish they're real files in wwwroot/_content and this finds nothing to add.
+        // The front end (uSync.Portal.Client, served at /) and component packages' client files
+        // (_content/{package}/) are static web assets. Setting the web root above drops the ones
+        // the host added, so add them back. After a publish they're real files in wwwroot and
+        // this finds nothing to add.
         StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configuration);
 
         // the site list is its own file, watched for changes. Secrets never go in it.
