@@ -16,16 +16,6 @@ export const manifests: Manifest[] = [
   },
   {
     type: 'siteView',
-    alias: 'uds.siteView.publisher',
-    name: 'uSync Publisher',
-    weight: 900,
-    element: () => import('../components/panels/publisher-panel.js'),
-    elementName: 'uds-publisher-panel',
-    meta: { label: 'Publisher', icon: 'sync', ownBox: true },
-    conditions: { feature: 'publisher' },
-  },
-  {
-    type: 'siteView',
     alias: 'uds.siteView.deploy',
     name: 'Git deploy',
     weight: 800,

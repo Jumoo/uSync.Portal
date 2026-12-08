@@ -12,6 +12,9 @@ public class PublisherComponent : IPortalComponent
     private const string USync = "/umbraco/usync/api/v1";
     private const string Feature = "publisher";
 
+    public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+        => services.AddPortalClientManifest<PublisherComponent>();
+
     public void MapEndpoints(PortalEndpoints endpoints)
     {
         var sites = endpoints.Sites;
