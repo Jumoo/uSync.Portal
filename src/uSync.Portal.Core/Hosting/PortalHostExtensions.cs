@@ -134,6 +134,9 @@ public static class PortalHostExtensions
             "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
         headers.XContentTypeOptions = "nosniff";
         headers["Referrer-Policy"] = "no-referrer";
+        // older browsers ignore frame-ancestors; links the portal opens can't reach back into it.
+        headers.XFrameOptions = "DENY";
+        headers["Cross-Origin-Opener-Policy"] = "same-origin";
 
         // cookie auth + state-changing calls: require a header a cross-site form can't send.
         if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)

@@ -52,6 +52,21 @@ public static class PortalAuth
                 options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
                 options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
                 options.Events.OnSigningIn = ctx => { AddRoles(ctx, settings); return Task.CompletedTask; };
+
+                // the role is in the cookie, so check on every request that it still holds: a rule
+                // taken out of Auth:Access, or the dev login switched off, ends the session at the
+                // next restart rather than when the cookie runs out (with sliding, maybe never).
+                options.Events.OnValidatePrincipal = async ctx =>
+                {
+                    var current = ctx.HttpContext.RequestServices.GetRequiredService<LoginProviders>();
+                    if (ctx.Principal is null || IsSessionValid(ctx.Principal, settings, current.Has(Dev))) return;
+
+                    ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth))
+                        .LogWarning("AUDIT {user} ({provider}) session ended: it no longer matches the sign-in settings",
+                            ctx.Principal.UserName(), ctx.Principal.Provider());
+                    ctx.RejectPrincipal();
+                    await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                };
             });
 
         foreach (var provider in settings.Providers)
@@ -184,9 +199,10 @@ public static class PortalAuth
         if (ctx.Principal?.Identity is not ClaimsIdentity identity) return;
 
         var key = identity.FindFirst(ProviderClaim)?.Value;
-        if (key is null || identity.HasClaim(ClaimTypes.Role, AdminRole)) return;
-        if (settings.Find(key) is not { } provider) return;
+        if (key is null || settings.Find(key) is not { } provider) return;
 
+        // only an access rule grants the role: drop any role claim the provider's token carried.
+        StripRoles(identity);
         AccessRules.Normalize(identity, provider);
 
         var logger = ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth));
@@ -217,7 +233,7 @@ public static class PortalAuth
             if (provider == Dev)
             {
                 // Development only, and only for requests from this machine.
-                if (http.Connection.RemoteIpAddress is not { } ip || !System.Net.IPAddress.IsLoopback(ip))
+                if (!IsDirectLocalRequest(http.Request, http.Connection.RemoteIpAddress))
                     return Results.Forbid();
 
                 var identity = new ClaimsIdentity(
@@ -256,6 +272,46 @@ public static class PortalAuth
 
     public static string? Provider(this ClaimsPrincipal user) => user.FindFirst(ProviderClaim)?.Value;
 
-    private static bool IsLocalUrl(string? url)
-        => !string.IsNullOrEmpty(url) && url[0] == '/' && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'));
+    /// <summary>
+    ///  A path on this site to go back to after sign-in. Not //host or /\host, and no control
+    ///  characters or spaces: browsers drop tabs and newlines from a URL, so "/&lt;tab&gt;/evil.example"
+    ///  would arrive as "//evil.example".
+    /// </summary>
+    public static bool IsLocalUrl(string? url)
+        => !string.IsNullOrEmpty(url) && url[0] == '/'
+            && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'))
+            && !url.Any(c => char.IsControl(c) || char.IsWhiteSpace(c));
+
+    /// <summary>
+    ///  A request from this machine that no proxy passed on. A proxy on this machine (IIS out of
+    ///  process, nginx, a dev server opened to the network) makes every request look local, and
+    ///  with forwarded headers on, the client address is whatever the request says it is.
+    /// </summary>
+    public static bool IsDirectLocalRequest(HttpRequest request, System.Net.IPAddress? remote)
+        => remote is not null && System.Net.IPAddress.IsLoopback(remote)
+            && !request.Headers.ContainsKey("X-Forwarded-For")
+            && !request.Headers.ContainsKey("X-Original-For")
+            && !request.Headers.ContainsKey("Forwarded");
+
+    /// <summary>Removes role claims, of the identity's role claim type and the standard one.</summary>
+    internal static void StripRoles(ClaimsIdentity identity)
+    {
+        foreach (var claim in identity.Claims.Where(c => c.Type == ClaimTypes.Role || c.Type == identity.RoleClaimType).ToList())
+            identity.TryRemoveClaim(claim);
+    }
+
+    /// <summary>
+    ///  Whether a session still stands with the settings the portal runs with now: its provider
+    ///  is still set up (the dev login only while it's on), and an admin still matches an access rule.
+    /// </summary>
+    public static bool IsSessionValid(ClaimsPrincipal principal, AuthSettings settings, bool devLoginEnabled)
+    {
+        if (principal.Identity is not ClaimsIdentity identity) return false;
+
+        var key = identity.FindFirst(ProviderClaim)?.Value;
+        if (key == Dev) return devLoginEnabled;
+        if (key is null || settings.Find(key) is null) return false;
+
+        return !principal.IsInRole(AdminRole) || AccessRules.Match(settings.Access, key, identity) is not null;
+    }
 }
