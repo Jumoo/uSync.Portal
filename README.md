@@ -111,6 +111,8 @@ A deployable folder (runs on IIS, App Service or any .NET 10 host):
 dotnet publish -c Release -o publish
 ```
 
+Outside Development the portal requires HTTPS: plain HTTP is redirected to HTTPS (or refused with 403 when the HTTPS port isn't known), HSTS is sent, and the sign-in cookie is HTTPS-only. Behind a proxy that terminates TLS (App Service on Linux, nginx, a container host), set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so the portal sees requests as HTTPS. `Portal:UseHttps` turns this on or off explicitly; turn it off only when something in front of the portal makes sure of HTTPS itself.
+
 ## Working on the portal itself
 
 This repo holds the packages, the template, and `server/`, a dev host that uses the portal from source.

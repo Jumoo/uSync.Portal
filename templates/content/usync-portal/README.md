@@ -39,7 +39,7 @@ Then open https://localhost:PORTAL_HTTPS_PORT. The first profile, `https`, is th
 dotnet dev-certs https --trust
 ```
 
-`dotnet run --launch-profile http` runs on http://localhost:PORTAL_HTTP_PORT only. Run the portal over HTTPS anywhere but your own machine: its sign-in cookies and the site secrets it handles need it.
+`dotnet run --launch-profile http` runs on http://localhost:PORTAL_HTTP_PORT only. Outside Development the portal requires HTTPS (`Portal:UseHttps` in `appsettings.json`).
 
 ## Publish
 
