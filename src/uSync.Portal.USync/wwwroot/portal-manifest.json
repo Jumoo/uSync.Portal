@@ -1,0 +1,15 @@
+{
+  "name": "uSync.Portal.USync",
+  "extensions": [
+    {
+      "type": "siteView",
+      "alias": "uds.siteView.usync",
+      "name": "uSync",
+      "weight": 920,
+      "js": "usync-panel.js",
+      "elementName": "uds-usync-panel",
+      "meta": { "label": "uSync", "icon": "sync", "ownBox": true },
+      "conditions": { "feature": "usync" }
+    }
+  ]
+}

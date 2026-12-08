@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!--
+    A Razor class library, so its wwwroot (the client manifest and the built view) ships as
+    static web assets, served at /_content/uSync.Portal.USync/.
+  -->
+  <PropertyGroup>
+    <Description>uSync.Portal component. uSync: report, import and export a site's settings and content, like the uSync dashboard.</Description>
+    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../uSync.Portal.Core/uSync.Portal.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    Builds the view (client/) into wwwroot with Vite, from the repo root where node_modules is.
+    Only when the source changed. Pass -p:SkipFrontEnd=true to skip.
+  -->
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildProjectDirectory)/../..</RepoRoot>
+    <ClientOutput>wwwroot/usync-panel.js</ClientOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClientSource Include="client/**/*.ts" />
+    <ClientSource Include="$(RepoRoot)/app/src/sdk.ts" />
+  </ItemGroup>
+  <Target Name="BuildPortalClient" BeforeTargets="AssignTargetPaths" Inputs="@(ClientSource)" Outputs="$(ClientOutput)" Condition="'$(SkipFrontEnd)' != 'true'">
+    <Exec Command="npm ci" WorkingDirectory="$(RepoRoot)" Condition="!Exists('$(RepoRoot)/node_modules')" />
+    <Exec Command="npx vite build -c src/uSync.Portal.USync/client/vite.config.ts" WorkingDirectory="$(RepoRoot)" />
+    <!-- a first build: the file wasn't there when the project was read, so add it now. -->
+    <ItemGroup>
+      <Content Include="$(ClientOutput)" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+</Project>

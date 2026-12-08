@@ -1,5 +1,8 @@
 {
   "name": "uSync.Portal.Publisher",
+  "icons": {
+    "icon-truck": "icon-truck.svg"
+  },
   "extensions": [
     {
       "type": "siteView",
@@ -8,7 +11,7 @@
       "weight": 900,
       "js": "publisher-panel.js",
       "elementName": "uds-publisher-panel",
-      "meta": { "label": "Publisher", "icon": "sync", "ownBox": true },
+      "meta": { "label": "Publisher", "icon": "icon-truck", "ownBox": true },
       "conditions": { "feature": "publisher" }
     }
   ]

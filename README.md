@@ -1,6 +1,6 @@
 # uSync Portal
 
-A small dashboard for several Umbraco v17+ sites, listed in one config file. It shows each site's health and calls its Management API: rebuild indexes and caches, run health checks, read logs, push and pull with uSync.Complete Publisher, and trigger deploys (GitHub Actions or Azure DevOps). Per-site API secrets stay on the server.
+A small dashboard for several Umbraco v17+ sites, listed in one config file. It shows each site's health and calls its Management API: rebuild indexes and caches, run health checks, read logs, run uSync reports, imports and exports, push and pull with uSync.Complete Publisher, and trigger deploys (GitHub Actions or Azure DevOps). Per-site API secrets stay on the server.
 
 It's one ASP.NET Core (.NET 10) app with a TypeScript, Lit and UUI front end. Experimental, dev only.
 
@@ -18,6 +18,7 @@ A portal is a small ASP.NET Core site made from the `dotnet new` template. The p
 1. Create a user group with only the sections the dashboard needs (Settings covers indexes, health checks and uSync).
 2. Add an API User to that group, with a client credential whose id starts `umbraco-back-office-` (for example `umbraco-back-office-dashboard`).
 3. For Publisher pushes, the sites need matching Publisher `AppId`/`AppKey` settings.
+4. The uSync view (the `usync` feature) runs reports, imports and exports. Zip download and upload stay in the backoffice, where uSync keeps them for admins.
 
 ### Create the portal
 
@@ -45,7 +46,7 @@ The packages aren't on nuget.org yet. Use the Jumoo nightly feed or a local pack
      "group": "Acme",
      "clientId": "umbraco-back-office-dashboard",
      "secretRef": "SiteSecrets:acme-live",
-     "features": ["indexes", "health", "logs", "publisher", "deploy"],
+     "features": ["indexes", "health", "logs", "usync", "publisher", "deploy"],
      "deploy": { "type": "github", "repo": "Jumoo/acme-site", "workflow": "deploy.yml", "ref": "main" }
    }
    ```
@@ -140,7 +141,7 @@ This repo holds the packages, the template, and `server/`, a dev host that uses 
 | `templates/` | `uSync.Portal.Templates`, the `dotnet new usync-portal` template |
 | `server/` | The in-repo dev host |
 
-It needs Node.js as well as the .NET 10 SDK. Building `uSync.Portal.Client` (and the IIS and Publisher components) runs their Vite builds, so `dotnet build`, `run`, `publish` and `pack` need no separate npm step.
+It needs Node.js as well as the .NET 10 SDK. Building `uSync.Portal.Client` (and the IIS, Publisher and uSync components) runs their Vite builds, so `dotnet build`, `run`, `publish` and `pack` need no separate npm step.
 
 For local testing, `server/sites.json` lists the `C:\Source\Testing\v17\UmbDashboard` Source/Target pair (`dotnet run --project Source` and `--project Target`), and `npm run secrets` sets their secrets. For another site:
 

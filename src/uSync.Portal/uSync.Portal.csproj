@@ -18,5 +18,6 @@
     <ProjectReference Include="../uSync.Portal.Deploy.GitHub/uSync.Portal.Deploy.GitHub.csproj" PrivateAssets="none" />
     <ProjectReference Include="../uSync.Portal.Deploy.AzureDevOps/uSync.Portal.Deploy.AzureDevOps.csproj" PrivateAssets="none" />
     <ProjectReference Include="../uSync.Portal.Iis/uSync.Portal.Iis.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../uSync.Portal.USync/uSync.Portal.USync.csproj" PrivateAssets="none" />
   </ItemGroup>
 </Project>
