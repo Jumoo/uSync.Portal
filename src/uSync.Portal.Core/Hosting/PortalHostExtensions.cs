@@ -70,15 +70,26 @@ public static class PortalHostExtensions
     ///  endpoints.
     /// </summary>
     /// <remarks>
-    ///  Behind a proxy that terminates TLS (App Service on Linux, nginx, a container host), set
-    ///  ASPNETCORE_FORWARDEDHEADERS_ENABLED=true so login callbacks use https. IIS needs nothing.
+    ///  HTTPS is required everywhere but Development (see <see cref="PortalHttps"/>). Behind a
+    ///  proxy that terminates TLS (App Service on Linux, nginx, a container host), set
+    ///  ASPNETCORE_FORWARDEDHEADERS_ENABLED=true so the portal sees the requests as https.
+    ///  IIS needs nothing.
     /// </remarks>
     public static WebApplication UseUSyncPortal(this WebApplication app)
     {
         app.Use(SecurityHeaders);
 
-        if (!app.Environment.IsDevelopment())
-            app.UseHsts();
+        if (PortalHttps.IsRequired(app.Configuration, app.Environment))
+        {
+            if (!app.Environment.IsDevelopment())
+                app.UseHsts();
+            app.UsePortalHttps();
+        }
+        else if (!app.Environment.IsDevelopment())
+        {
+            app.Logger.LogWarning("{setting} is off: the portal is serving plain HTTP outside Development. " +
+                "Its sign-in cookie and the site secrets it handles need HTTPS.", PortalHttps.SettingKey);
+        }
 
         app.UseDefaultFiles();
         app.UseStaticFiles();

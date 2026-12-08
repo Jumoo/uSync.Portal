@@ -33,7 +33,13 @@ A [uSync.Portal](https://github.com/Jumoo/uSync.Portal) site: one dashboard for 
 dotnet run
 ```
 
-Then open http://localhost:PORTAL_HTTP_PORT.
+Then open https://localhost:PORTAL_HTTPS_PORT. The first profile, `https`, is the default; it uses the ASP.NET Core development certificate, so trust it once on each machine:
+
+```powershell
+dotnet dev-certs https --trust
+```
+
+`dotnet run --launch-profile http` runs on http://localhost:PORTAL_HTTP_PORT only. Outside Development the portal requires HTTPS (`Portal:UseHttps` in `appsettings.json`).
 
 ## Publish
 

@@ -23,9 +23,16 @@
     "HttpPort": {
       "type": "parameter",
       "datatype": "integer",
-      "description": "The port the site listens on when run locally (http://localhost:<port>).",
+      "description": "The HTTP port the site listens on when run locally (http://localhost:<port>).",
       "defaultValue": "5080",
       "replaces": "PORTAL_HTTP_PORT"
+    },
+    "HttpsPort": {
+      "type": "parameter",
+      "datatype": "integer",
+      "description": "The HTTPS port the site listens on when run locally (https://localhost:<port>), with the https launch profile.",
+      "defaultValue": "7080",
+      "replaces": "PORTAL_HTTPS_PORT"
     },
     "skipRestore": {
       "type": "parameter",
