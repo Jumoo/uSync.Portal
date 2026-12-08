@@ -10,6 +10,7 @@
     <Project Path="src/uSync.Portal/uSync.Portal.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/uSync.Portal.Core.Tests/uSync.Portal.Core.Tests.csproj" />
     <Project Path="tests/uSync.Portal.Deploy.AzureDevOps.Tests/uSync.Portal.Deploy.AzureDevOps.Tests.csproj" />
   </Folder>
   <Project Path="server/uSync.Portal.Site.csproj" />

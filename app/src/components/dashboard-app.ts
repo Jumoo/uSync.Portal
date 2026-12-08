@@ -133,7 +133,7 @@ export class DashboardAppElement extends LitElement {
   #renderNoAccess() {
     return html`<uui-box class="gate" headline="No access">
       <p>You're signed in as <strong>${this._me!.name}</strong>, but you aren't one of uSync.Portal's admins.</p>
-      <p class="muted">Admins are listed in <code>Auth:Admins</code> in uSync.Portal's settings.</p>
+      <p class="muted">Who is let in is set by <code>Auth:Access</code> in uSync.Portal's settings.</p>
       <uui-button look="primary" label="Sign out" @click=${() => this.#signOut()}>Sign out</uui-button>
     </uui-box>`;
   }

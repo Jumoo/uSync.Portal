@@ -10,11 +10,11 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 namespace uSync.Portal.Auth;
 
 /// <summary>
-///  Sign-in for the portal: a cookie session, started by GitHub OAuth and/or any
-///  OpenID Connect provider, with an allow list of admins in config.
+///  Sign-in for the portal: a cookie session, started by any number of OpenID Connect
+///  providers and/or GitHub (Auth:Providers), with rules for who is let in (Auth:Access).
 /// </summary>
 /// <remarks>
-///  Anyone the provider knows can sign in; only the people in Auth:Admins get the
+///  Anyone a provider knows can sign in; only people an access rule matches get the
 ///  admin role, and every /api/sites call needs it.
 /// </remarks>
 public static class PortalAuth
@@ -23,8 +23,6 @@ public static class PortalAuth
     public const string AdminRole = "admin";
     public const string ProviderClaim = "urn:dashboard:provider";
 
-    public const string GitHub = "github";
-    public const string Oidc = "oidc";
     public const string Dev = "dev";
 
     public record LoginProvider(string Id, string Name);
@@ -32,6 +30,7 @@ public static class PortalAuth
     public static WebApplicationBuilder AddPortalAuth(this WebApplicationBuilder builder)
     {
         var config = builder.Configuration.GetSection("Auth");
+        var settings = AuthSettings.Read(config);
         var providers = new List<LoginProvider>();
 
         var auth = builder.Services
@@ -50,68 +49,16 @@ public static class PortalAuth
                 // the front end is a single page: answer with status codes, never redirect.
                 options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
                 options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
-                options.Events.OnSigningIn = ctx => { AddRoles(ctx, config); return Task.CompletedTask; };
+                options.Events.OnSigningIn = ctx => { AddRoles(ctx, settings); return Task.CompletedTask; };
             });
 
-        if (config["GitHub:ClientId"] is { Length: > 0 } githubId)
+        foreach (var provider in settings.Providers)
         {
-            providers.Add(new LoginProvider(GitHub, "GitHub"));
-            auth.AddOAuth(GitHub, "GitHub", options =>
-            {
-                options.ClientId = githubId;
-                options.ClientSecret = config["GitHub:ClientSecret"] ?? string.Empty;
-                options.CallbackPath = "/signin-github";
-                options.AuthorizationEndpoint = "https://github.com/login/oauth/authorize";
-                options.TokenEndpoint = "https://github.com/login/oauth/access_token";
-                options.UserInformationEndpoint = "https://api.github.com/user";
-                options.Scope.Add("read:user");
-                options.UsePkce = true;
-
-                options.ClaimActions.MapJsonKey(ClaimTypes.NameIdentifier, "id");
-                options.ClaimActions.MapJsonKey(ClaimTypes.Name, "login");
-                options.ClaimActions.MapJsonKey("urn:github:name", "name");
-
-                options.Events.OnCreatingTicket = async ctx =>
-                {
-                    using var request = new HttpRequestMessage(HttpMethod.Get, ctx.Options.UserInformationEndpoint);
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ctx.AccessToken);
-                    request.Headers.Accept.ParseAdd("application/vnd.github+json");
-                    request.Headers.UserAgent.ParseAdd("usync-portal");
-
-                    using var response = await ctx.Backchannel.SendAsync(request, ctx.HttpContext.RequestAborted);
-                    response.EnsureSuccessStatusCode();
-                    using var user = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ctx.HttpContext.RequestAborted));
-                    ctx.RunClaimActions(user.RootElement);
-                    ctx.Identity?.AddClaim(new Claim(ProviderClaim, GitHub));
-                };
-            });
-        }
-
-        if (config["Oidc:Authority"] is { Length: > 0 } authority)
-        {
-            var name = config["Oidc:DisplayName"] is { Length: > 0 } n ? n : "OpenID Connect";
-            providers.Add(new LoginProvider(Oidc, name));
-            auth.AddOpenIdConnect(Oidc, name, options =>
-            {
-                options.Authority = authority;
-                options.ClientId = config["Oidc:ClientId"];
-                options.ClientSecret = config["Oidc:ClientSecret"];
-                options.CallbackPath = "/signin-oidc";
-                options.ResponseType = "code";
-                options.UsePkce = true;
-                options.MapInboundClaims = false;
-                options.SaveTokens = false;
-                options.Scope.Clear();
-                options.Scope.Add("openid");
-                options.Scope.Add("profile");
-                options.Scope.Add("email");
-                options.TokenValidationParameters.NameClaimType = "name";
-                options.Events.OnTokenValidated = ctx =>
-                {
-                    (ctx.Principal?.Identity as ClaimsIdentity)?.AddClaim(new Claim(ProviderClaim, Oidc));
-                    return Task.CompletedTask;
-                };
-            });
+            providers.Add(new LoginProvider(provider.Key, provider.Name));
+            if (provider.Type == ProviderSettings.GitHubType)
+                AddGitHub(auth, provider, needsOrgs: settings.Access.Any(r => r.Provider == provider.Key && r.Org is not null));
+            else
+                AddOidc(auth, provider);
         }
 
         var devLogin = builder.Environment.IsDevelopment() && config.GetValue<bool>("DevLogin") && providers.Count == 0;
@@ -120,13 +67,104 @@ public static class PortalAuth
 
         if (providers.Count == 0)
             throw new InvalidOperationException(
-                "No login provider is set up. Set Auth:GitHub:ClientId or Auth:Oidc:Authority (see README).");
+                "No login provider is set up. Add one under Auth:Providers with a ClientId (see appsettings.json).");
 
+        builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton(new LoginProviders(providers));
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy(AdminPolicy, policy => policy.RequireAuthenticatedUser().RequireRole(AdminRole));
 
         return builder;
+    }
+
+    /// <summary>GitHub isn't OpenID Connect, so it's plain OAuth plus a call to its user API.</summary>
+    private static void AddGitHub(AuthenticationBuilder auth, ProviderSettings provider, bool needsOrgs)
+    {
+        auth.AddOAuth(provider.Key, provider.Name, options =>
+        {
+            options.ClientId = provider.ClientId!;
+            options.ClientSecret = provider.ClientSecret ?? string.Empty;
+            options.CallbackPath = provider.Callback;
+            options.AuthorizationEndpoint = "https://github.com/login/oauth/authorize";
+            options.TokenEndpoint = "https://github.com/login/oauth/access_token";
+            options.UserInformationEndpoint = "https://api.github.com/user";
+            options.Scope.Add("read:user");
+            if (needsOrgs) options.Scope.Add("read:org");
+            foreach (var scope in provider.Scopes) options.Scope.Add(scope);
+            options.UsePkce = true;
+            options.CorrelationCookie.SameSite = SameSiteMode.Lax;
+
+            options.ClaimActions.MapJsonKey(ClaimTypes.NameIdentifier, "id");
+            options.ClaimActions.MapJsonKey(ClaimTypes.Name, "login");
+            options.ClaimActions.MapJsonKey("urn:github:name", "name");
+
+            options.Events.OnCreatingTicket = async ctx =>
+            {
+                using var user = await GitHubGet(ctx, ctx.Options.UserInformationEndpoint);
+                ctx.RunClaimActions(user.RootElement);
+                ctx.Identity?.AddClaim(new Claim(ProviderClaim, provider.Key));
+
+                if (needsOrgs)
+                {
+                    // active memberships only; an org that restricts OAuth apps hides itself until it approves this one.
+                    using var orgs = await GitHubGet(ctx, "https://api.github.com/user/memberships/orgs?state=active&per_page=100");
+                    foreach (var membership in orgs.RootElement.EnumerateArray())
+                        if (membership.TryGetProperty("organization", out var org) && org.TryGetProperty("login", out var login)
+                            && login.GetString() is { } name)
+                            ctx.Identity?.AddClaim(new Claim(AccessRules.OrgClaim, name));
+                }
+            };
+        });
+    }
+
+    private static async Task<JsonDocument> GitHubGet(OAuthCreatingTicketContext ctx, string url)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ctx.AccessToken);
+        request.Headers.Accept.ParseAdd("application/vnd.github+json");
+        request.Headers.UserAgent.ParseAdd("usync-portal");
+
+        using var response = await ctx.Backchannel.SendAsync(request, ctx.HttpContext.RequestAborted);
+        response.EnsureSuccessStatusCode();
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync(ctx.HttpContext.RequestAborted));
+    }
+
+    /// <summary>Any OpenID Connect provider: Entra ID, Google, Okta, Auth0, Keycloak...</summary>
+    private static void AddOidc(AuthenticationBuilder auth, ProviderSettings provider)
+    {
+        auth.AddOpenIdConnect(provider.Key, provider.Name, options =>
+        {
+            options.Authority = provider.Authority;
+            options.ClientId = provider.ClientId;
+            options.ClientSecret = provider.ClientSecret;
+            options.CallbackPath = provider.Callback;
+            options.ResponseType = "code";
+            // the code comes back on the query string, a top-level GET, so the Lax correlation and
+            // nonce cookies make it back (a form_post needs SameSite=None, which needs https).
+            options.ResponseMode = "query";
+            options.CorrelationCookie.SameSite = SameSiteMode.Lax;
+            options.NonceCookie.SameSite = SameSiteMode.Lax;
+            options.UsePkce = true;
+            options.MapInboundClaims = false;
+            options.SaveTokens = false;
+            options.Scope.Clear();
+            options.Scope.Add("openid");
+            options.Scope.Add("profile");
+            options.Scope.Add("email");
+            foreach (var scope in provider.Scopes) options.Scope.Add(scope);
+
+            // some providers (Okta, Auth0) only send email on the userinfo endpoint.
+            options.GetClaimsFromUserInfoEndpoint = true;
+            options.ClaimActions.MapUniqueJsonKey("email_verified", "email_verified");
+            options.ClaimActions.MapUniqueJsonKey("preferred_username", "preferred_username");
+
+            options.TokenValidationParameters.NameClaimType = "name";
+            options.Events.OnTokenValidated = ctx =>
+            {
+                (ctx.Principal?.Identity as ClaimsIdentity)?.AddClaim(new Claim(ProviderClaim, provider.Key));
+                return Task.CompletedTask;
+            };
+        });
     }
 
     public class LoginProviders(IReadOnlyList<LoginProvider> all)
@@ -136,36 +174,31 @@ public static class PortalAuth
     }
 
     /// <summary>
-    ///  Runs once, as the session cookie is issued: tags the provider and grants admin
-    ///  to the people listed in Auth:Admins.
+    ///  Runs once, as the session cookie is issued: adds the portal claims and grants admin
+    ///  when an access rule matches.
     /// </summary>
-    private static void AddRoles(CookieSigningInContext ctx, IConfigurationSection config)
+    private static void AddRoles(CookieSigningInContext ctx, AuthSettings settings)
     {
         if (ctx.Principal?.Identity is not ClaimsIdentity identity) return;
 
-        var provider = identity.FindFirst(ProviderClaim)?.Value;
-        if (provider is null || identity.HasClaim(ClaimTypes.Role, AdminRole)) return;
+        var key = identity.FindFirst(ProviderClaim)?.Value;
+        if (key is null || identity.HasClaim(ClaimTypes.Role, AdminRole)) return;
+        if (settings.Find(key) is not { } provider) return;
 
-        var admins = config.GetSection("Admins").Get<string[]>() ?? [];
-        if (AdminKeys(identity, provider).Any(key => admins.Contains(key, StringComparer.OrdinalIgnoreCase)))
-            identity.AddClaim(new Claim(ClaimTypes.Role, AdminRole));
-    }
+        AccessRules.Normalize(identity, provider);
 
-    /// <summary>
-    ///  The values an admin entry can match. Only identifiers the provider controls,
-    ///  never a display name the user can set.
-    /// </summary>
-    private static IEnumerable<string> AdminKeys(ClaimsIdentity identity, string provider)
-    {
-        switch (provider)
+        var logger = ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth));
+        if (AccessRules.Match(settings.Access, key, identity) is { } rule)
         {
-            case GitHub:
-                if (identity.FindFirst(ClaimTypes.Name)?.Value is { } login) yield return $"github:{login}";
-                break;
-            case Oidc:
-                if (identity.FindFirst("preferred_username")?.Value is { } upn) yield return $"oidc:{upn}";
-                if (identity.FindFirst("email")?.Value is { } email) yield return $"oidc:{email}";
-                break;
+            identity.AddClaim(new Claim(ClaimTypes.Role, AdminRole));
+            logger.LogInformation("AUDIT {user} ({provider}) signed in as admin, by rule: {rule}", identity.Name, key, rule);
+        }
+        else
+        {
+            logger.LogWarning("AUDIT {user} ({provider}) signed in, but no access rule matches: user {login}, subject {subject}, email {email}, tenant {tenant}",
+                identity.Name, key,
+                identity.FindFirst(AccessRules.UserClaim)?.Value, identity.FindFirst(AccessRules.SubjectClaim)?.Value,
+                identity.FindFirst(AccessRules.EmailClaim)?.Value ?? "(none verified)", identity.FindFirst(AccessRules.TenantClaim)?.Value);
         }
     }
 
