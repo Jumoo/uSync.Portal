@@ -48,7 +48,9 @@ public static class PortalHostExtensions
         builder.Services.Configure<SitesOptions>(builder.Configuration);
 
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddHttpClient(UmbracoSiteClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
+        // no redirects: a 307 from a site's token endpoint would resend the client secret wherever it points.
+        builder.Services.AddHttpClient(UmbracoSiteClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         builder.Services.AddSingleton<SiteRegistry>();
         builder.Services.AddSingleton<UmbracoSiteClient>();
         builder.Services.AddScoped<SiteActions>();
@@ -78,6 +80,7 @@ public static class PortalHostExtensions
     public static WebApplication UseUSyncPortal(this WebApplication app)
     {
         app.Use(SecurityHeaders);
+        LogSettingWarnings(app);
 
         if (PortalHttps.IsRequired(app.Configuration, app.Environment))
         {
@@ -126,12 +129,33 @@ public static class PortalHostExtensions
         return app;
     }
 
+    /// <summary>
+    ///  Settings that work but are weaker than they should be: logged at start-up, and the
+    ///  live sign-in settings start watching for changes.
+    /// </summary>
+    private static void LogSettingWarnings(WebApplication app)
+    {
+        var live = app.Services.GetRequiredService<LiveAuthSettings>();
+        foreach (var warning in live.Current.Warnings)
+            app.Logger.LogWarning("Sign-in settings: {warning}", warning);
+
+        foreach (var site in app.Services.GetRequiredService<SiteRegistry>().All)
+            if (site.UrlProblem() is { } problem)
+                app.Logger.LogWarning("sites.json: {problem}", problem);
+
+        if (app.Configuration.GetValue<bool>("FORWARDEDHEADERS_ENABLED") && !app.Environment.IsDevelopment())
+            app.Logger.LogInformation("Forwarded headers are on and trusted from any address: make sure only the proxy can reach the portal.");
+    }
+
     private static async Task SecurityHeaders(HttpContext context, Func<Task> next)
     {
         var headers = context.Response.Headers;
+        // style-src-attr: UUI and Lit templates set style="..." attributes, which can't be hashed.
+        // Style elements and sheets are still only the portal's own (the theme is a constructed
+        // stylesheet), so injected markup can't add CSS rules or pull in CSS from elsewhere.
         headers.ContentSecurityPolicy =
-            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
-            "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+            "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; " +
+            "font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
         headers.XContentTypeOptions = "nosniff";
         headers["Referrer-Policy"] = "no-referrer";
         // older browsers ignore frame-ancestors; links the portal opens can't reach back into it.

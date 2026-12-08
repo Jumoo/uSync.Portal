@@ -30,6 +30,21 @@ public class ProviderSettings
     /// </summary>
     public bool TrustEmail { get; set; }
 
+    /// <summary>
+    ///  oidc: let Auth:Access <c>User</c> rules match preferred_username. Off by default: many
+    ///  providers let people pick or change it (Auth0, Okta, Keycloak, a personal Microsoft
+    ///  account). Only for a provider whose usernames its own admins hand out, such as a
+    ///  single-tenant Entra ID (the UPN). A rule that also gives a Tenant doesn't need it.
+    /// </summary>
+    public bool TrustUsername { get; set; }
+
+    /// <summary>
+    ///  oidc: true for Entra ID's shared endpoints (common, organizations, consumers), where
+    ///  anyone with any Microsoft account or tenant can sign in.
+    /// </summary>
+    public bool IsMultiTenant => Type == OidcType && Authority is { } a
+        && System.Text.RegularExpressions.Regex.IsMatch(a, @"/(common|organizations|consumers)(/|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     /// <summary>Defaults to /signin-{key}. The provider's app registration needs https://host + this.</summary>
     public string? CallbackPath { get; set; }
 
@@ -49,7 +64,10 @@ public class AccessRule
     /// <summary>Everyone the provider signs in. Only for a provider that is already private (a single-tenant Entra ID).</summary>
     public bool Anyone { get; set; }
 
-    /// <summary>github: the login. oidc: preferred_username.</summary>
+    /// <summary>
+    ///  github: the login (people can rename theirs, and someone else can then take it: prefer
+    ///  Subject). oidc: preferred_username, only with the provider's TrustUsername or a Tenant.
+    /// </summary>
     public string? User { get; set; }
 
     /// <summary>The provider's stable id: github's numeric user id, oidc's sub.</summary>
@@ -92,6 +110,10 @@ public partial class AuthSettings
     public IReadOnlyList<ProviderSettings> Providers { get; }
     public IReadOnlyList<AccessRule> Access { get; }
 
+    /// <summary>Settings that work but are weaker than they could be; logged at start-up.</summary>
+    public IReadOnlyList<string> Warnings => _warnings;
+    private readonly List<string> _warnings = [];
+
     public AuthSettings(IReadOnlyList<ProviderSettings> providers, IReadOnlyList<AccessRule> access)
     {
         Providers = providers;
@@ -129,6 +151,8 @@ public partial class AuthSettings
                 Key = "oidc", Type = ProviderSettings.OidcType, Authority = authority,
                 DisplayName = auth["Oidc:DisplayName"] is { Length: > 0 } n ? n : "OpenID Connect",
                 ClientId = auth["Oidc:ClientId"], ClientSecret = auth["Oidc:ClientSecret"],
+                TrustEmail = auth.GetValue<bool>("Oidc:TrustEmail"),
+                TrustUsername = auth.GetValue<bool>("Oidc:TrustUsername"),
             });
 
         switchedOff.ExceptWith(providers.Select(p => p.Key));
@@ -139,7 +163,8 @@ public partial class AuthSettings
         access.RemoveAll(rule => switchedOff.Contains(rule.Provider));
 
         // Auth:Admins, "provider:value": the provider's user name, or (oidc) a verified email.
-        // Entries for a provider that isn't set up are skipped, as they always were.
+        // Entries for a provider that isn't set up are skipped, as they always were. An oidc
+        // address only matches as a verified email, unless the provider trusts its usernames.
         foreach (var entry in auth.GetSection("Admins").Get<string[]>() ?? [])
         {
             var colon = entry.IndexOf(':');
@@ -148,9 +173,12 @@ public partial class AuthSettings
 
             var key = entry[..colon].ToLowerInvariant();
             var value = entry[(colon + 1)..];
-            if (!providers.Any(p => p.Key == key)) continue;
-            access.Add(new AccessRule { Provider = key, User = value });
-            if (value.Contains('@') && providers.FirstOrDefault(p => p.Key == key)?.Type == ProviderSettings.OidcType)
+            if (providers.FirstOrDefault(p => p.Key == key) is not { } adminProvider) continue;
+
+            var oidcEmail = adminProvider.Type == ProviderSettings.OidcType && value.Contains('@');
+            if (!oidcEmail || adminProvider.TrustUsername)
+                access.Add(new AccessRule { Provider = key, User = value });
+            if (oidcEmail)
                 access.Add(new AccessRule { Provider = key, Email = value });
         }
 
@@ -194,7 +222,40 @@ public partial class AuthSettings
 
             if (provider.Type == ProviderSettings.OidcType && rule.Org is not null)
                 throw Error($"Auth:Access ({rule}): Org is for GitHub providers. For OpenID Connect use Tenant or EmailDomain.");
+
+            if (provider.Type == ProviderSettings.GitHubType && rule.Anyone)
+                throw Error($"Auth:Access ({rule}): Anyone on GitHub is everyone with a GitHub account. Use Org, Subject or User.");
+
+            if (provider.Type == ProviderSettings.OidcType && rule.User is not null && rule.Tenant is null && !provider.TrustUsername)
+                throw Error($"Auth:Access ({rule}): preferred_username isn't checked by most providers, so a User rule needs a Tenant, " +
+                    $"or TrustUsername: true on Auth:Providers:{provider.Key} if its usernames are handed out by its admins. " +
+                    "Subject (the sub claim) or a verified Email are safer.");
+
+            if (provider.IsMultiTenant && rule.Tenant is null && rule.Subject is null)
+                throw Error($"Auth:Access ({rule}): {provider.Authority} signs in any Microsoft account or tenant, " +
+                    "so each rule needs a Tenant or a Subject.");
+
+            if (provider.Type == ProviderSettings.GitHubType && rule.User is not null && rule.Subject is null)
+                _warnings.Add($"Auth:Access ({rule}): GitHub logins can be renamed, and a freed login can be taken by someone else. " +
+                    "Subject (the numeric user id, in the sign-in log line) always means the same person.");
+
+            if (rule.Anyone)
+                _warnings.Add($"Auth:Access ({rule}): everyone {provider.Name} signs in is an admin. Only for a provider that is already private.");
         }
+
+        foreach (var p in Providers.Where(p => p.IsMultiTenant))
+        {
+            if (p.TrustEmail || p.TrustUsername)
+                throw Error($"Auth:Providers:{p.Key}: {p.Authority} signs in any tenant, whose admins set their own users' email and username. " +
+                    "TrustEmail and TrustUsername are only for a single tenant (use its tenant id in the Authority).");
+        }
+
+        foreach (var p in Providers.Where(p => p.Authority is { } a && a.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
+            throw Error($"Auth:Providers:{p.Key}: the Authority must be https.");
+
+        foreach (var p in Providers.Where(p => p.TrustEmail || p.TrustUsername))
+            _warnings.Add($"Auth:Providers:{p.Key}: {(p.TrustEmail ? "TrustEmail" : "TrustUsername")} is on. Make sure only {p.Name}'s own admins can set users' " +
+                $"{(p.TrustEmail ? "email addresses" : "usernames")}.");
     }
 
     private static InvalidOperationException Error(string message) => new(message);

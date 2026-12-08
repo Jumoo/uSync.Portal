@@ -50,10 +50,10 @@ The packages aren't on nuget.org yet. Use the Jumoo nightly feed or a local pack
    }
    ```
 
-2. Set each site's secret, under its `secretRef`:
+2. Set each site's secret, under its `secretRef`. The template's `Set-Secret.ps1` prompts for it, so it stays out of your shell history:
 
    ```powershell
-   dotnet user-secrets set "SiteSecrets:acme-live" "<secret>"
+   ./Set-Secret.ps1 SiteSecrets:acme-live
    ```
 
    On a server, use the `SiteSecrets__<id>` environment variable or a Key Vault secret `SiteSecrets--<id>`.
@@ -93,9 +93,22 @@ Add providers under `Auth:Providers`, as many as you need, each under its own ke
   - `Email` and `EmailDomain` (verified addresses only)
   - `Tenant` (Entra)
   - `Org` (GitHub)
-- A settings mistake, such as a rule for a provider that isn't set up, stops the app starting.
+- A settings mistake, such as a rule for a provider that isn't set up, stops the app starting. So does a rule a stranger could meet:
+  - `Anyone` on GitHub (everyone with a GitHub account).
+  - An OIDC `User` rule (`preferred_username`, which most providers let people choose) without a `Tenant`, unless the provider has `TrustUsername: true`.
+  - An Entra ID `common`/`organizations`/`consumers` authority with a rule that has no `Tenant` or `Subject`, or with `TrustEmail`/`TrustUsername`.
+  - An `http://` authority.
+- Weaker choices are logged as warnings at start-up, such as a GitHub `User` rule (logins can be renamed and taken over: use `Subject`, the numeric id the sign-in log line shows).
 - The comments in the site's `appsettings.json` describe every setting.
-- The older `Auth:GitHub`, `Auth:Oidc` and `Auth:Admins` settings still work.
+- The older `Auth:GitHub`, `Auth:Oidc` and `Auth:Admins` settings still work. An OIDC address in `Auth:Admins` only matches a verified email now, or the username with `TrustUsername`.
+
+#### Sessions
+
+- The session cookie is HttpOnly, SameSite=Strict, and HTTPS-only outside Development.
+- A session ends after `Auth:SessionHours` idle (default 8) and `Auth:MaxSessionHours` after sign-in (default 12), however busy.
+- Every request is checked against `Auth:Access` as it is now. Settings changes apply without a restart, so taking a rule out ends that person's session on their next request.
+- Change `Auth:SessionVersion` to anything new to sign everyone out.
+- Sign-ins, sign-outs, ended sessions and access-rule reloads are AUDIT log lines.
 
 ### Running
 

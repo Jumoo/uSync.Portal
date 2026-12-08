@@ -21,6 +21,19 @@ public class SiteConfig
     public DeployConfig? Deploy { get; set; }
 
     public bool Has(string feature) => Features.Contains(feature, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    ///  What's wrong with the site's url for sending it a secret, or null: it must be an absolute
+    ///  http(s) url, and https unless the site is on this machine.
+    /// </summary>
+    public string? UrlProblem()
+    {
+        if (!Uri.TryCreate(Url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+            return $"site '{Id}': url '{Url}' isn't an http(s) address";
+        if (uri.Scheme == Uri.UriSchemeHttp && !uri.IsLoopback)
+            return $"site '{Id}': url '{Url}' is plain HTTP, so its client secret and tokens would cross the network unencrypted";
+        return null;
+    }
 }
 
 /// <summary>

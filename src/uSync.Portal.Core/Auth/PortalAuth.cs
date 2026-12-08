@@ -45,25 +45,37 @@ public static class PortalAuth
                 options.Cookie.SecurePolicy = PortalHttps.IsRequired(builder.Configuration, builder.Environment)
                     ? CookieSecurePolicy.Always
                     : CookieSecurePolicy.SameAsRequest;
-                options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                // idle for Auth:SessionHours ends a session; so does Auth:MaxSessionHours from sign-in.
+                options.ExpireTimeSpan = SessionRules.IdleTimeout(config);
                 options.SlidingExpiration = true;
 
                 // the front end is a single page: answer with status codes, never redirect.
                 options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
                 options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
-                options.Events.OnSigningIn = ctx => { AddRoles(ctx, settings); return Task.CompletedTask; };
+                options.Events.OnSigningIn = ctx =>
+                {
+                    var live = ctx.HttpContext.RequestServices.GetRequiredService<LiveAuthSettings>();
+                    if (ctx.Principal?.Identity is ClaimsIdentity identity)
+                        PortalSessions.Stamp(identity, live.Session, DateTimeOffset.UtcNow);
+                    AddRoles(ctx, live.Current);
+                    return Task.CompletedTask;
+                };
 
-                // the role is in the cookie, so check on every request that it still holds: a rule
-                // taken out of Auth:Access, or the dev login switched off, ends the session at the
-                // next restart rather than when the cookie runs out (with sliding, maybe never).
+                // the role is in the cookie, so check on every request that the session still
+                // stands: not too old, not signed out by Auth:SessionVersion, and (for an admin)
+                // still matching a rule in Auth:Access as it is now.
                 options.Events.OnValidatePrincipal = async ctx =>
                 {
-                    var current = ctx.HttpContext.RequestServices.GetRequiredService<LoginProviders>();
-                    if (ctx.Principal is null || IsSessionValid(ctx.Principal, settings, current.Has(Dev))) return;
+                    if (ctx.Principal is null) return;
+                    var services = ctx.HttpContext.RequestServices;
+                    var live = services.GetRequiredService<LiveAuthSettings>();
+                    var problem = PortalSessions.Problem(ctx.Principal, live.Current,
+                        services.GetRequiredService<LoginProviders>().Has(Dev), live.Session, DateTimeOffset.UtcNow);
+                    if (problem is null) return;
 
-                    ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth))
-                        .LogWarning("AUDIT {user} ({provider}) session ended: it no longer matches the sign-in settings",
-                            ctx.Principal.UserName(), ctx.Principal.Provider());
+                    services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth))
+                        .LogWarning("AUDIT {user} ({provider}) session ended: {reason}",
+                            ctx.Principal.UserName(), ctx.Principal.Provider(), problem);
                     ctx.RejectPrincipal();
                     await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 };
@@ -87,6 +99,7 @@ public static class PortalAuth
                 "No login provider is set up. Add one under Auth:Providers with a ClientId (see appsettings.json).");
 
         builder.Services.AddSingleton(settings);
+        builder.Services.AddSingleton<LiveAuthSettings>();
         builder.Services.AddSingleton(new LoginProviders(providers));
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy(AdminPolicy, policy => policy.RequireAuthenticatedUser().RequireRole(AdminRole));
@@ -162,6 +175,7 @@ public static class PortalAuth
             options.CorrelationCookie.SameSite = SameSiteMode.Lax;
             options.NonceCookie.SameSite = SameSiteMode.Lax;
             options.UsePkce = true;
+            options.RequireHttpsMetadata = true;
             options.MapInboundClaims = false;
             options.SaveTokens = false;
             options.Scope.Clear();
@@ -209,7 +223,8 @@ public static class PortalAuth
         if (AccessRules.Match(settings.Access, key, identity) is { } rule)
         {
             identity.AddClaim(new Claim(ClaimTypes.Role, AdminRole));
-            logger.LogInformation("AUDIT {user} ({provider}) signed in as admin, by rule: {rule}", identity.Name, key, rule);
+            logger.LogInformation("AUDIT {user} ({provider}, subject {subject}) signed in as admin, by rule: {rule}",
+                identity.Name, key, identity.FindFirst(AccessRules.SubjectClaim)?.Value, rule);
         }
         else
         {
@@ -232,8 +247,10 @@ public static class PortalAuth
 
             if (provider == Dev)
             {
-                // Development only, and only for requests from this machine.
-                if (!IsDirectLocalRequest(http.Request, http.Connection.RemoteIpAddress))
+                // Development only, only for requests from this machine, and not from a link on
+                // another site (which could sign the browser in without the developer asking).
+                if (!IsDirectLocalRequest(http.Request, http.Connection.RemoteIpAddress)
+                    || http.Request.Headers["Sec-Fetch-Site"] == "cross-site")
                     return Results.Forbid();
 
                 var identity = new ClaimsIdentity(
@@ -250,8 +267,10 @@ public static class PortalAuth
             return Results.Challenge(new AuthenticationProperties { RedirectUri = redirect }, [provider]);
         });
 
-        app.MapPost("/auth/logout", async (HttpContext http) =>
+        app.MapPost("/auth/logout", async (HttpContext http, ILoggerFactory loggers) =>
         {
+            if (http.User.Identity?.IsAuthenticated == true)
+                loggers.CreateLogger(typeof(PortalAuth)).LogInformation("AUDIT {user} ({provider}) signed out", http.User.UserName(), http.User.Provider());
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();
         });
@@ -298,20 +317,5 @@ public static class PortalAuth
     {
         foreach (var claim in identity.Claims.Where(c => c.Type == ClaimTypes.Role || c.Type == identity.RoleClaimType).ToList())
             identity.TryRemoveClaim(claim);
-    }
-
-    /// <summary>
-    ///  Whether a session still stands with the settings the portal runs with now: its provider
-    ///  is still set up (the dev login only while it's on), and an admin still matches an access rule.
-    /// </summary>
-    public static bool IsSessionValid(ClaimsPrincipal principal, AuthSettings settings, bool devLoginEnabled)
-    {
-        if (principal.Identity is not ClaimsIdentity identity) return false;
-
-        var key = identity.FindFirst(ProviderClaim)?.Value;
-        if (key == Dev) return devLoginEnabled;
-        if (key is null || settings.Find(key) is null) return false;
-
-        return !principal.IsInRole(AdminRole) || AccessRules.Match(settings.Access, key, identity) is not null;
     }
 }

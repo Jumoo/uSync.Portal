@@ -1,5 +1,6 @@
 // The UUI themes both set their variables on :root, so only one can be on the page at a
-// time. Keep each as text and swap the contents of one <style> element.
+// time. Keep each as text and swap the rules of one constructed stylesheet: unlike a <style>
+// element, it needs no 'unsafe-inline' in the Content-Security-Policy's style-src.
 import light from '@umbraco-ui/uui/themes/light.css?inline';
 import dark from '@umbraco-ui/uui/themes/dark.css?inline';
 
@@ -8,9 +9,9 @@ export type Theme = 'light' | 'dark';
 const storageKey = 'uds-theme';
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
-const style = document.createElement('style');
-style.id = 'uds-theme';
-document.head.prepend(style);
+const sheet = new CSSStyleSheet();
+// first, so the portal's own styles still come after it.
+document.adoptedStyleSheets = [sheet, ...document.adoptedStyleSheets];
 
 /** The theme in use: the one picked in the header, or the OS's until someone picks. */
 export function getTheme(): Theme {
@@ -28,7 +29,7 @@ export function toggleTheme(): Theme {
 
 function apply() {
   const theme = getTheme();
-  style.textContent = theme === 'dark' ? dark : light;
+  sheet.replaceSync(theme === 'dark' ? dark : light);
   document.documentElement.style.colorScheme = theme;
 }
 
