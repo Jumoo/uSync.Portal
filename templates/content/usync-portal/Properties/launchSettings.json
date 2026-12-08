@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "PortalSite": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:PORTAL_HTTP_PORT",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

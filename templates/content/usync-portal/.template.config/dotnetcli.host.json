@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json.schemastore.org/dotnetcli.host",
+  "symbolInfo": {
+    "PortalVersion": { "longName": "portal-version", "shortName": "" },
+    "HttpPort": { "longName": "port", "shortName": "" },
+    "skipRestore": { "longName": "no-restore", "shortName": "" }
+  }
+}

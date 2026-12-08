@@ -6,10 +6,12 @@ It's one ASP.NET Core (.NET 10) app with a TypeScript, Lit and UUI front end. Ex
 
 ## Setting up
 
+A portal is a small ASP.NET Core site made from the `dotnet new` template. The portal itself, front end included, comes from the `uSync.Portal` NuGet package, so the site has no front-end build.
+
 ### Prerequisites
 
-- .NET 10 SDK and Node.js
-- One or more Umbraco v17+ sites. For local testing, the `C:\Source\Testing\v17\UmbDashboard` Source/Target pair (`dotnet run --project Source` and `--project Target`).
+- .NET 10 SDK
+- One or more Umbraco v17+ sites
 
 ### Each Umbraco site
 
@@ -17,9 +19,23 @@ It's one ASP.NET Core (.NET 10) app with a TypeScript, Lit and UUI front end. Ex
 2. Add an API User to that group, with a client credential whose id starts `umbraco-back-office-` (for example `umbraco-back-office-dashboard`).
 3. For Publisher pushes, the sites need matching Publisher `AppId`/`AppKey` settings.
 
-### The dashboard
+### Create the portal
 
-1. Add each site to `server/sites.json` (no secrets; edits apply without a restart):
+```powershell
+dotnet new install uSync.Portal.Templates
+```
+
+```powershell
+dotnet new usync-portal -n MyPortal
+```
+
+Options: `--port` (the local HTTP port, default 5080) and `--portal-version` (the `uSync.Portal` version to reference, by default the template's own). Each site gets its own `UserSecretsId`.
+
+The packages aren't on nuget.org yet. Use the Jumoo nightly feed or a local pack (see [Packing locally](#packing-locally)).
+
+### Configure
+
+1. Add each site to `sites.json` (no secrets; edits apply without a restart):
 
    ```json
    {
@@ -29,25 +45,15 @@ It's one ASP.NET Core (.NET 10) app with a TypeScript, Lit and UUI front end. Ex
      "group": "Acme",
      "clientId": "umbraco-back-office-dashboard",
      "secretRef": "SiteSecrets:acme-live",
-     "features": ["indexes", "healthChecks", "logs", "publisher", "deploy"],
+     "features": ["indexes", "health", "logs", "publisher", "deploy"],
      "deploy": { "type": "github", "repo": "Jumoo/acme-site", "workflow": "deploy.yml", "ref": "main" }
    }
    ```
 
-2. Install packages and set the site secrets:
+2. Set each site's secret, under its `secretRef`:
 
    ```powershell
-   npm install
-   ```
-
-   ```powershell
-   npm run secrets
-   ```
-
-   `npm run secrets` sets the test pair's secrets. For another site:
-
-   ```powershell
-   dotnet user-secrets set "SiteSecrets:<id>" "<secret>" --project server
+   dotnet user-secrets set "SiteSecrets:acme-live" "<secret>"
    ```
 
    On a server, use the `SiteSecrets__<id>` environment variable or a Key Vault secret `SiteSecrets--<id>`.
@@ -88,12 +94,48 @@ Add providers under `Auth:Providers`, as many as you need, each under its own ke
   - `Tenant` (Entra)
   - `Org` (GitHub)
 - A settings mistake, such as a rule for a provider that isn't set up, stops the app starting.
-- The comments in [server/appsettings.json](server/appsettings.json) describe every setting.
+- The comments in the site's `appsettings.json` describe every setting.
 - The older `Auth:GitHub`, `Auth:Oidc` and `Auth:Admins` settings still work.
 
 ### Running
 
-Front-end work, in two terminals, then open http://localhost:5173:
+```powershell
+dotnet run
+```
+
+A deployable folder (runs on IIS, App Service or any .NET 10 host):
+
+```powershell
+dotnet publish -c Release -o publish
+```
+
+## Working on the portal itself
+
+This repo holds the packages, the template, and `server/`, a dev host that uses the portal from source.
+
+| Path | What it is |
+| --- | --- |
+| `app/` | The front end (TypeScript, Lit, UUI). Vite builds it into `src/uSync.Portal.Client/wwwroot` |
+| `src/uSync.Portal.Core` | The host: sites, sign-in, security, the component model |
+| `src/uSync.Portal.Client` | The built front end as static web assets, served at `/` |
+| `src/uSync.Portal.*` | The built-in components |
+| `src/uSync.Portal` | The meta-package a site references |
+| `templates/` | `uSync.Portal.Templates`, the `dotnet new usync-portal` template |
+| `server/` | The in-repo dev host |
+
+It needs Node.js as well as the .NET 10 SDK. Building `uSync.Portal.Client` (and the IIS and Publisher components) runs their Vite builds, so `dotnet build`, `run`, `publish` and `pack` need no separate npm step.
+
+For local testing, `server/sites.json` lists the `C:\Source\Testing\v17\UmbDashboard` Source/Target pair (`dotnet run --project Source` and `--project Target`), and `npm run secrets` sets their secrets. For another site:
+
+```powershell
+dotnet user-secrets set "SiteSecrets:<id>" "<secret>" --project server
+```
+
+```powershell
+npm install
+```
+
+Front-end work, in two terminals, then open http://localhost:5173 (Vite proxies the API to 5080):
 
 ```powershell
 npm run server
@@ -109,8 +151,38 @@ As a single app on http://localhost:5080:
 npm start
 ```
 
-A deployable folder in `publish/` (runs on IIS, App Service or any .NET 10 host):
+The dev host as a deployable folder in `publish/`:
 
 ```powershell
 npm run publish
+```
+
+### Packing locally
+
+`npm run pack:local` packs every package, the template included, into `artifacts/nupkg` with a prerelease version, `0.1.0-local.<timestamp>`. The version is in `Version.props`. Nothing is published.
+
+```powershell
+npm run pack:local
+```
+
+To try a pack, install the template from that folder:
+
+```powershell
+dotnet new install .\artifacts\nupkg\uSync.Portal.Templates.<version>.nupkg
+```
+
+Then create the test site in a folder with a `NuGet.Config` that points at the feed. If your NuGet setup uses package source mapping, map `uSync.Portal*` to it as well:
+
+```xml
+<configuration>
+  <packageSources>
+    <add key="portal-local" value="<repo>\artifacts\nupkg" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="portal-local">
+      <package pattern="uSync.Portal" />
+      <package pattern="uSync.Portal.*" />
+    </packageSource>
+  </packageSourceMapping>
+</configuration>
 ```
