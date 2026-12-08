@@ -53,9 +53,43 @@ It's one ASP.NET Core (.NET 10) app with a TypeScript, Lit and UUI front end. Ex
    On a server, use the `SiteSecrets__<id>` environment variable or a Key Vault secret `SiteSecrets--<id>`.
 
 3. Optional settings (user secrets or environment variables, not `appsettings.json`):
-   - **Login:** `Auth:GitHub:ClientId`/`ClientSecret` (callback `/signin-github`) or `Auth:Oidc:Authority`/`ClientId`/`ClientSecret` (callback `/signin-oidc`), plus `Auth:Admins` (`github:<login>` or `oidc:<username>`). With none set, Development uses a local-only developer login; Production refuses to start.
+   - **Sign-in:** see [Sign-in](#sign-in) below.
    - **GitHub deploys:** `Deploy:GitHub:Token` (Actions read/write, plus Contents read/write for Promote), or a GitHub App: `Deploy:GitHub:AppId`, `InstallationId`, `PrivateKey`.
    - **Azure DevOps deploys:** `Deploy:AzureDevOps:Token` (Code read/write, Build read/execute) and `Deploy:AzureDevOps:Organization`.
+
+### Sign-in
+
+With no provider set up, Development offers a "Local developer" login, for requests from this machine only. Production refuses to start without a provider.
+
+Add providers under `Auth:Providers`, as many as you need, each under its own key. Register the portal with each provider using the callback `https://<host>/signin-<key>`, and put each `ClientSecret` in user secrets or an environment variable, not in the settings file:
+
+```json
+"Auth": {
+  "Providers": {
+    "microsoft": { "Type": "oidc", "DisplayName": "Microsoft", "Authority": "https://login.microsoftonline.com/<tenant id>/v2.0", "ClientId": "..." },
+    "google":    { "Type": "oidc", "DisplayName": "Google", "Authority": "https://accounts.google.com", "ClientId": "..." },
+    "github":    { "Type": "github", "ClientId": "..." }
+  },
+  "Access": [
+    { "Provider": "microsoft", "Tenant": "<tenant id>" },
+    { "Provider": "google", "EmailDomain": "jumoo.co.uk" },
+    { "Provider": "github", "Org": "Jumoo" }
+  ]
+}
+```
+
+- **`oidc`** is any OpenID Connect provider: Entra ID, Google, Okta, Auth0, Keycloak and so on. **`github`** is a GitHub OAuth app.
+- Anyone a provider knows can sign in, but only people an `Auth:Access` rule matches can use the portal. Everyone else sees "No access".
+- A rule names one provider, and every condition in it must match:
+  - `Anyone`
+  - `User`
+  - `Subject`
+  - `Email` and `EmailDomain` (verified addresses only)
+  - `Tenant` (Entra)
+  - `Org` (GitHub)
+- A settings mistake, such as a rule for a provider that isn't set up, stops the app starting.
+- The comments in [server/appsettings.json](server/appsettings.json) describe every setting.
+- The older `Auth:GitHub`, `Auth:Oidc` and `Auth:Admins` settings still work.
 
 ### Running
 
