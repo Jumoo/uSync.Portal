@@ -205,6 +205,8 @@ export class SiteCardElement extends LitElement {
       --uui-tab-divider: var(--uui-color-border);
     }
     .views uui-tab {
+      /* size to the label; the group moves what doesn't fit into its overflow menu */
+      flex: none;
       min-width: 70px;
     }
     /* like a workspace footer: actions bottom right */

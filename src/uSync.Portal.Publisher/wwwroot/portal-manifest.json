@@ -1,0 +1,15 @@
+{
+  "name": "uSync.Portal.Publisher",
+  "extensions": [
+    {
+      "type": "siteView",
+      "alias": "uds.siteView.publisher",
+      "name": "uSync Publisher",
+      "weight": 900,
+      "js": "publisher-panel.js",
+      "elementName": "uds-publisher-panel",
+      "meta": { "label": "Publisher", "icon": "sync", "ownBox": true },
+      "conditions": { "feature": "publisher" }
+    }
+  ]
+}

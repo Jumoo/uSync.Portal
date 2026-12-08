@@ -1,8 +1,7 @@
-import { LitElement, css, html, nothing } from 'lit';
+// Lit and the portal helpers come from the portal itself (see app/src/sdk.ts), never bundled here.
+import { LitElement, api, confirmAction, css, describeError, html, nothing, notify, panelStyles, type Site } from '@usync/portal';
 
-import { api, describeError, followPipeline, type Site } from '../../api.js';
-import { confirmAction, notify } from '../../ui.js';
-import { panelStyles } from '../shared-styles.js';
+import { followPipeline } from './pipeline.js';
 
 interface PublisherServer {
   alias: string;

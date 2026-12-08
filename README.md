@@ -159,7 +159,7 @@ The front end is TypeScript and Lit, built with Vite, using the Umbraco UI libra
 app/                           front end (Vite root), builds into server/wwwroot
   index.html                   UUI icon registry, modal and toast containers
   src/main.ts                  UUI theme, UUI components, the app
-  src/api.ts                   fetch helper, response types, Publisher run polling
+  src/api.ts                   fetch helper, response types
   src/ui.ts                    UUI toasts and confirm dialogs
   src/site-state.ts            each site's status and branch state, shared by the list and the open site
   src/extensions/registry.ts   the extension registry and manifest types (see Extensions below)
@@ -179,7 +179,7 @@ src/                           the libraries, .NET 10, namespace uSync.Portal.*
     Sites/                     sites.json model and registry; UmbracoSiteClient (token per site, cached, one retry on 401)
     Endpoints/                 SiteActions (forward one fixed call, with the audit line), PortalResults helpers
   uSync.Portal.Umbraco/        component: status, details, thumbnails (headless Edge or Chrome), indexes, cache, checks, logs
-  uSync.Portal.Publisher/      component: Publisher servers, link, push and pull runs
+  uSync.Portal.Publisher/      component: Publisher servers, link, push and pull runs; its view in client/
   uSync.Portal.Deploy/         component: branch state, deploy, runs, promote, for any provider; IDeployProvider
   uSync.Portal.Deploy.GitHub/  the GitHub provider: Actions workflows, branches, compares (App or token auth)
   uSync.Portal.Deploy.AzureDevOps/  the Azure DevOps provider: Pipelines, Azure Repos branches and compares (PAT)
@@ -359,8 +359,8 @@ registered:
 
 #### Components that bring their own views
 
-A component can ship its view with it, the way our Umbraco packages do. The IIS component
-(`uSync.Portal.Iis`) is the first:
+A component can ship its view with it, the way our Umbraco packages do. The IIS
+(`uSync.Portal.Iis`) and Publisher (`uSync.Portal.Publisher`) components do:
 
 - **Razor class library.** The project uses `Microsoft.NET.Sdk.Razor`, so its `wwwroot` is
   static web assets, served at `/_content/uSync.Portal.Iis/`. A publish copies them into the
