@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/uSync.Portal.Core/uSync.Portal.Core.csproj" />
+    <ProjectReference Include="../../src/uSync.Portal.Publisher/uSync.Portal.Publisher.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

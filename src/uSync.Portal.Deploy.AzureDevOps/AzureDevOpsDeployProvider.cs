@@ -215,7 +215,7 @@ public class AzureDevOpsDeployProvider : IDeployProvider
         var parts = deploy.Repo.Split('/', 2, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var organization = Option(deploy, "organization") ?? _configuration["Deploy:AzureDevOps:Organization"];
         var baseUrl = (Option(deploy, "baseUrl") ?? (organization is { Length: > 0 } ? $"https://dev.azure.com/{Uri.EscapeDataString(organization)}" : null))?.TrimEnd('/');
-        if (parts.Length != 2 || baseUrl is null) return null;
+        if (parts.Length != 2 || baseUrl is null || !IsAllowedHost(baseUrl)) return null;
 
         var project = Uri.EscapeDataString(parts[0]);
         var repo = Uri.EscapeDataString(parts[1]);
@@ -227,11 +227,29 @@ public class AzureDevOpsDeployProvider : IDeployProvider
             RepoName: repo);
     }
 
+    /// <summary>
+    ///  The token goes to every request, so only to https on Azure DevOps itself (dev.azure.com,
+    ///  *.visualstudio.com) or an Azure DevOps Server named in Deploy:AzureDevOps:AllowedHosts.
+    ///  An edit to a site's deploy.options.baseUrl can't send it anywhere else.
+    /// </summary>
+    internal bool IsAllowedHost(string baseUrl)
+    {
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return false;
+        var host = uri.IdnHost;
+        if (host.Equals("dev.azure.com", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".visualstudio.com", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var allowed = _configuration.GetSection("Deploy:AzureDevOps:AllowedHosts").Get<string[]>() ?? [];
+        return allowed.Any(a => string.Equals(a.Trim(), host, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static string? Option(DeployConfig deploy, string name)
         => deploy.Options?.FirstOrDefault(o => string.Equals(o.Key, name, StringComparison.OrdinalIgnoreCase)).Value is { Length: > 0 } value ? value : null;
 
     private static DeployResult<T> BadConfig<T>(DeployConfig deploy) => DeployResult<T>.Fail(400,
-        $"Azure DevOps needs deploy.repo as project/repository (got '{deploy.Repo}') and an organization (deploy.options.organization or Deploy:AzureDevOps:Organization).");
+        $"Azure DevOps needs deploy.repo as project/repository (got '{deploy.Repo}') and an organization (deploy.options.organization or Deploy:AzureDevOps:Organization). " +
+        "A deploy.options.baseUrl must be https, on dev.azure.com or a host listed in Deploy:AzureDevOps:AllowedHosts.");
 
     private static string BranchRef(string branch) => branch.StartsWith("refs/", StringComparison.Ordinal) ? branch : $"refs/heads/{branch}";
 

@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
 
-import { api, describeError, shortSha, sleep, syncSummary, type CommitInfo, type DeployState, type Site } from '../../api.js';
+import { api, describeError, safeHref, shortSha, sleep, syncSummary, type CommitInfo, type DeployState, type Site } from '../../api.js';
 import { confirmAction, notify } from '../../ui.js';
 import { panelStyles } from '../shared-styles.js';
 
@@ -158,7 +158,7 @@ export class DeployPanelElement extends LitElement {
             ? html`<p class="error">${to} has ${c!.aheadBy} commit${c!.aheadBy === 1 ? '' : 's'} that ${p.from} doesn't, so it can't be fast-forwarded. Merge by hand.</p>`
             : waiting
               ? html`<p class="muted">${p.from} has ${waiting} commit${waiting === 1 ? '' : 's'} that ${to} doesn't
-                    ${c?.url ? html`· <a href=${c.url} target="_blank" rel="noopener">compare on ${this._state?.provider}</a>` : nothing}</p>
+                    ${c?.url ? html`· <a href=${safeHref(c.url) ?? '#'} target="_blank" rel="noopener">compare on ${this._state?.provider}</a>` : nothing}</p>
                   ${this.#renderCommits(c!.commits ?? [], `Waiting to promote from ${p.from}`)}
                   ${waiting > (c!.commits?.length ?? 0) ? html`<p class="muted">and ${waiting - c!.commits!.length} more</p>` : nothing}`
               : html`<p class="muted">${to} already has everything on ${p.from}.</p>`}
@@ -183,7 +183,7 @@ export class DeployPanelElement extends LitElement {
       </uui-table-head>
       ${commits.map(
         (c) => html`<uui-table-row>
-          <uui-table-cell><a href=${c.url ?? '#'} target="_blank" rel="noopener"><code>${shortSha(c.sha)}</code></a></uui-table-cell>
+          <uui-table-cell><a href=${safeHref(c.url) ?? '#'} target="_blank" rel="noopener"><code>${shortSha(c.sha)}</code></a></uui-table-cell>
           <uui-table-cell>${c.message}</uui-table-cell>
           <uui-table-cell class="muted">${c.author}</uui-table-cell>
           <uui-table-cell class="muted">${when(c.date)}</uui-table-cell>
@@ -209,7 +209,7 @@ export class DeployPanelElement extends LitElement {
             ? html`<code>${shortSha(r.commit)}</code>
                 ${r.source === 'deploy'
                   ? html`<span class="muted">deployed ${when(r.deployedAt)} from ${r.branch}
-                      ${r.runUrl ? html`· <a href=${r.runUrl} target="_blank" rel="noopener">run #${r.runNumber}</a>` : nothing}
+                      ${r.runUrl ? html`· <a href=${safeHref(r.runUrl) ?? '#'} target="_blank" rel="noopener">run #${r.runNumber}</a>` : nothing}
                       ${r.actor ? html`· ${r.actor}` : nothing}</span>`
                   : html`<span class="muted">local build (${r.environment})</span>`}`
             : html`<span class="error">${s.runningError ?? 'unknown'}</span>`}
@@ -217,7 +217,7 @@ export class DeployPanelElement extends LitElement {
         <dt>${s.branch}</dt>
         <dd>
           ${s.head
-            ? html`<a href=${s.head.url ?? '#'} target="_blank" rel="noopener"><code>${shortSha(s.head.sha)}</code></a>
+            ? html`<a href=${safeHref(s.head.url) ?? '#'} target="_blank" rel="noopener"><code>${shortSha(s.head.sha)}</code></a>
                 ${s.head.message} <span class="muted">· ${s.head.author} · ${when(s.head.date)}</span>`
             : html`<span class="error">${s.headError}</span>`}
         </dd>
@@ -225,7 +225,7 @@ export class DeployPanelElement extends LitElement {
         <dd>
           <uui-tag look="primary" color=${summary.color}>${summary.label}</uui-tag>
           ${c?.error ? html`<span class="muted">${c.error}</span>` : nothing}
-          ${c?.url && c.status !== 'identical' ? html`<a href=${c.url} target="_blank" rel="noopener">compare on ${this._state?.provider}</a>` : nothing}
+          ${c?.url && c.status !== 'identical' ? html`<a href=${safeHref(c.url) ?? '#'} target="_blank" rel="noopener">compare on ${this._state?.provider}</a>` : nothing}
         </dd>
       </dl>
       ${c?.behindBy && c.commits?.length
@@ -251,7 +251,7 @@ export class DeployPanelElement extends LitElement {
       ${this._runs.map(
         (run) => html`<uui-table-row>
           <uui-table-cell><uui-tag look="secondary" color=${runColor(run)}>${run.conclusion ?? run.status}</uui-tag></uui-table-cell>
-          <uui-table-cell><a href=${run.url} target="_blank" rel="noopener">${run.title ?? `#${run.id}`}</a></uui-table-cell>
+          <uui-table-cell><a href=${safeHref(run.url) ?? '#'} target="_blank" rel="noopener">${run.title ?? `#${run.id}`}</a></uui-table-cell>
           <uui-table-cell class="muted">${run.sha} · ${run.actor}</uui-table-cell>
           <uui-table-cell class="muted">${when(run.createdAt)}</uui-table-cell>
         </uui-table-row>`,

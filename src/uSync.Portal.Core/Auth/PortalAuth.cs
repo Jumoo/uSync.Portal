@@ -45,13 +45,40 @@ public static class PortalAuth
                 options.Cookie.SecurePolicy = PortalHttps.IsRequired(builder.Configuration, builder.Environment)
                     ? CookieSecurePolicy.Always
                     : CookieSecurePolicy.SameAsRequest;
-                options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                // idle for Auth:SessionHours ends a session; so does Auth:MaxSessionHours from sign-in.
+                options.ExpireTimeSpan = SessionRules.IdleTimeout(config);
                 options.SlidingExpiration = true;
 
                 // the front end is a single page: answer with status codes, never redirect.
                 options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
                 options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
-                options.Events.OnSigningIn = ctx => { AddRoles(ctx, settings); return Task.CompletedTask; };
+                options.Events.OnSigningIn = ctx =>
+                {
+                    var live = ctx.HttpContext.RequestServices.GetRequiredService<LiveAuthSettings>();
+                    if (ctx.Principal?.Identity is ClaimsIdentity identity)
+                        PortalSessions.Stamp(identity, live.Session, DateTimeOffset.UtcNow);
+                    AddRoles(ctx, live.Current);
+                    return Task.CompletedTask;
+                };
+
+                // the role is in the cookie, so check on every request that the session still
+                // stands: not too old, not signed out by Auth:SessionVersion, and (for an admin)
+                // still matching a rule in Auth:Access as it is now.
+                options.Events.OnValidatePrincipal = async ctx =>
+                {
+                    if (ctx.Principal is null) return;
+                    var services = ctx.HttpContext.RequestServices;
+                    var live = services.GetRequiredService<LiveAuthSettings>();
+                    var problem = PortalSessions.Problem(ctx.Principal, live.Current,
+                        services.GetRequiredService<LoginProviders>().Has(Dev), live.Session, DateTimeOffset.UtcNow);
+                    if (problem is null) return;
+
+                    services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth))
+                        .LogWarning("AUDIT {user} ({provider}) session ended: {reason}",
+                            ctx.Principal.UserName(), ctx.Principal.Provider(), problem);
+                    ctx.RejectPrincipal();
+                    await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                };
             });
 
         foreach (var provider in settings.Providers)
@@ -72,6 +99,7 @@ public static class PortalAuth
                 "No login provider is set up. Add one under Auth:Providers with a ClientId (see appsettings.json).");
 
         builder.Services.AddSingleton(settings);
+        builder.Services.AddSingleton<LiveAuthSettings>();
         builder.Services.AddSingleton(new LoginProviders(providers));
         builder.Services.AddAuthorizationBuilder()
             .AddPolicy(AdminPolicy, policy => policy.RequireAuthenticatedUser().RequireRole(AdminRole));
@@ -147,6 +175,7 @@ public static class PortalAuth
             options.CorrelationCookie.SameSite = SameSiteMode.Lax;
             options.NonceCookie.SameSite = SameSiteMode.Lax;
             options.UsePkce = true;
+            options.RequireHttpsMetadata = true;
             options.MapInboundClaims = false;
             options.SaveTokens = false;
             options.Scope.Clear();
@@ -184,16 +213,18 @@ public static class PortalAuth
         if (ctx.Principal?.Identity is not ClaimsIdentity identity) return;
 
         var key = identity.FindFirst(ProviderClaim)?.Value;
-        if (key is null || identity.HasClaim(ClaimTypes.Role, AdminRole)) return;
-        if (settings.Find(key) is not { } provider) return;
+        if (key is null || settings.Find(key) is not { } provider) return;
 
+        // only an access rule grants the role: drop any role claim the provider's token carried.
+        StripRoles(identity);
         AccessRules.Normalize(identity, provider);
 
         var logger = ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth));
         if (AccessRules.Match(settings.Access, key, identity) is { } rule)
         {
             identity.AddClaim(new Claim(ClaimTypes.Role, AdminRole));
-            logger.LogInformation("AUDIT {user} ({provider}) signed in as admin, by rule: {rule}", identity.Name, key, rule);
+            logger.LogInformation("AUDIT {user} ({provider}, subject {subject}) signed in as admin, by rule: {rule}",
+                identity.Name, key, identity.FindFirst(AccessRules.SubjectClaim)?.Value, rule);
         }
         else
         {
@@ -216,8 +247,10 @@ public static class PortalAuth
 
             if (provider == Dev)
             {
-                // Development only, and only for requests from this machine.
-                if (http.Connection.RemoteIpAddress is not { } ip || !System.Net.IPAddress.IsLoopback(ip))
+                // Development only, only for requests from this machine, and not from a link on
+                // another site (which could sign the browser in without the developer asking).
+                if (!IsDirectLocalRequest(http.Request, http.Connection.RemoteIpAddress)
+                    || http.Request.Headers["Sec-Fetch-Site"] == "cross-site")
                     return Results.Forbid();
 
                 var identity = new ClaimsIdentity(
@@ -234,8 +267,10 @@ public static class PortalAuth
             return Results.Challenge(new AuthenticationProperties { RedirectUri = redirect }, [provider]);
         });
 
-        app.MapPost("/auth/logout", async (HttpContext http) =>
+        app.MapPost("/auth/logout", async (HttpContext http, ILoggerFactory loggers) =>
         {
+            if (http.User.Identity?.IsAuthenticated == true)
+                loggers.CreateLogger(typeof(PortalAuth)).LogInformation("AUDIT {user} ({provider}) signed out", http.User.UserName(), http.User.Provider());
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.NoContent();
         });
@@ -256,6 +291,31 @@ public static class PortalAuth
 
     public static string? Provider(this ClaimsPrincipal user) => user.FindFirst(ProviderClaim)?.Value;
 
-    private static bool IsLocalUrl(string? url)
-        => !string.IsNullOrEmpty(url) && url[0] == '/' && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'));
+    /// <summary>
+    ///  A path on this site to go back to after sign-in. Not //host or /\host, and no control
+    ///  characters or spaces: browsers drop tabs and newlines from a URL, so "/&lt;tab&gt;/evil.example"
+    ///  would arrive as "//evil.example".
+    /// </summary>
+    public static bool IsLocalUrl(string? url)
+        => !string.IsNullOrEmpty(url) && url[0] == '/'
+            && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'))
+            && !url.Any(c => char.IsControl(c) || char.IsWhiteSpace(c));
+
+    /// <summary>
+    ///  A request from this machine that no proxy passed on. A proxy on this machine (IIS out of
+    ///  process, nginx, a dev server opened to the network) makes every request look local, and
+    ///  with forwarded headers on, the client address is whatever the request says it is.
+    /// </summary>
+    public static bool IsDirectLocalRequest(HttpRequest request, System.Net.IPAddress? remote)
+        => remote is not null && System.Net.IPAddress.IsLoopback(remote)
+            && !request.Headers.ContainsKey("X-Forwarded-For")
+            && !request.Headers.ContainsKey("X-Original-For")
+            && !request.Headers.ContainsKey("Forwarded");
+
+    /// <summary>Removes role claims, of the identity's role claim type and the standard one.</summary>
+    internal static void StripRoles(ClaimsIdentity identity)
+    {
+        foreach (var claim in identity.Claims.Where(c => c.Type == ClaimTypes.Role || c.Type == identity.RoleClaimType).ToList())
+            identity.TryRemoveClaim(claim);
+    }
 }

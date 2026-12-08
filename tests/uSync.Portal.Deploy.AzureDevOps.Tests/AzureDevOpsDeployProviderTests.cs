@@ -31,11 +31,15 @@ public class AzureDevOpsDeployProviderTests
         Options = new() { ["organization"] = "jumoo" },
     };
 
-    private static (AzureDevOpsDeployProvider Provider, StubHandler Stub) Create(string? token = "pat")
+    private static (AzureDevOpsDeployProvider Provider, StubHandler Stub) Create(string? token = "pat", string? allowedHost = null)
     {
         var stub = new StubHandler();
         var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Deploy:AzureDevOps:Token"] = token })
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Deploy:AzureDevOps:Token"] = token,
+                ["Deploy:AzureDevOps:AllowedHosts:0"] = allowedHost,
+            })
             .Build();
         return (new AzureDevOpsDeployProvider(new StubFactory(stub), config, NullLogger<AzureDevOpsDeployProvider>.Instance), stub);
     }
@@ -262,7 +266,7 @@ public class AzureDevOpsDeployProviderTests
     [Fact]
     public async Task Base_url_points_at_Azure_DevOps_Server()
     {
-        var (provider, stub) = Create();
+        var (provider, stub) = Create(allowedHost: "tfs.example.com");
         stub.On("/commits?", $$"""{ "value": [ {{Commit(New)}} ] }""");
         var site = Site();
         site.Options = new() { ["baseUrl"] = "https://tfs.example.com/tfs/Default/" };
@@ -270,6 +274,22 @@ public class AzureDevOpsDeployProviderTests
         await provider.GetHeadAsync(site);
 
         Assert.StartsWith("https://tfs.example.com/tfs/Default/Sites/_apis/git/repositories/my-site/commits?", stub.Requests.Single().Url);
+    }
+
+    [Theory]
+    [InlineData("https://evil.example/tfs")]
+    [InlineData("http://tfs.example.com/tfs")]
+    [InlineData("https://dev.azure.com.evil.example/x")]
+    public async Task The_token_only_goes_to_Azure_DevOps_hosts(string baseUrl)
+    {
+        var (provider, stub) = Create(allowedHost: "tfs.example.com");
+        var site = Site();
+        site.Options = new() { ["baseUrl"] = baseUrl };
+
+        var head = await provider.GetHeadAsync(site);
+
+        Assert.Equal(400, head.StatusCode);
+        Assert.Empty(stub.Requests);
     }
 
     // --- the stub --------------------------------------------------------------------------

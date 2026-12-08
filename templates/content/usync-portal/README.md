@@ -11,21 +11,25 @@ A [uSync.Portal](https://github.com/Jumoo/uSync.Portal) site: one dashboard for 
 ## Configure
 
 1. List the sites in `sites.json`. The comments at the top of the file describe each setting.
-2. Put each site's client secret in user secrets, under the name its `secretRef` gives:
+2. Put each site's client secret in user secrets, under the name its `secretRef` gives. `Set-Secret.ps1` prompts for the value, so it stays out of your shell history:
 
    ```powershell
-   dotnet user-secrets set "SiteSecrets:my-site" "<client secret>"
+   ./Set-Secret.ps1 SiteSecrets:my-site
    ```
+
+   Use `https` site URLs: when the portal requires HTTPS (everywhere but Development) it won't send a secret to a plain-HTTP site that isn't on the same machine.
 
    On a server, use the `SiteSecrets__my-site` environment variable or a Key Vault secret `SiteSecrets--my-site`.
 
-3. Sign-in: with no provider set up, Development offers a "Local developer" login for requests from this machine. Anywhere else, add a provider and access rules under `Auth` in `appsettings.json` (the comments there describe every setting), with the client secret in user secrets:
+3. Sign-in: with no provider set up, Development offers a "Local developer" login for requests made directly from this machine. Anywhere else, add a provider and access rules under `Auth` in `appsettings.json` (the comments there describe every setting), with the client secret in user secrets:
 
    ```powershell
-   dotnet user-secrets set "Auth:Providers:github:ClientSecret" "<secret>"
+   ./Set-Secret.ps1 Auth:Providers:github:ClientSecret
    ```
 
-4. Deploys (optional): `Deploy:GitHub:Token`, or `Deploy:AzureDevOps:Token` and `Deploy:AzureDevOps:Organization`, in user secrets.
+   Prefer rules that can't be met by someone else: a GitHub `Org` or `Subject` (the numeric user id), an Entra ID `Tenant`, a verified `Email`. Rules a stranger could meet stop the portal starting; weaker ones are logged as warnings at start-up. Access rules apply without a restart, and changing `Auth:SessionVersion` signs everyone out.
+
+4. Deploys (optional): `Deploy:GitHub:Token`, or `Deploy:AzureDevOps:Token` and `Deploy:AzureDevOps:Organization`, in user secrets (`./Set-Secret.ps1 Deploy:GitHub:Token`).
 
 ## Run
 

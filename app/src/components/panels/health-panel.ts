@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from 'lit';
 
-import { api, describeError, type Site } from '../../api.js';
+import { api, describeError, safeHref, type Site } from '../../api.js';
 import { panelStyles } from '../shared-styles.js';
 
 interface CheckResult {
@@ -77,7 +77,7 @@ export class HealthPanelElement extends LitElement {
         (r) => html`<li class=${r.resultType}>
           <uui-icon name=${ICONS[r.resultType] ?? 'info'}></uui-icon>
           <span>${stripTags(r.message)}</span>
-          ${r.readMoreLink ? html`<a href=${r.readMoreLink} target="_blank" rel="noopener">more</a>` : nothing}
+          ${safeHref(r.readMoreLink) ? html`<a href=${safeHref(r.readMoreLink)} target="_blank" rel="noopener">more</a>` : nothing}
         </li>`,
       )}
     </ul>`;

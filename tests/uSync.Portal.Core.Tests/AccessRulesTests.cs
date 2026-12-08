@@ -128,7 +128,87 @@ public class AccessRulesTests
         Assert.Equal("/signin-github", settings.Find("github")!.Callback);
         Assert.Equal("/signin-oidc", settings.Find("oidc")!.Callback);
         Assert.True(Allowed(settings, "github", GitHubUser(settings, "kevinjump", "1")));
+        // an address in Auth:Admins is a verified email, not a username anyone could pick.
+        Assert.False(Allowed(settings, "oidc", Oidc(settings, "oidc", ("preferred_username", "kev@jumoo.co.uk"))));
+        Assert.True(Allowed(settings, "oidc", Oidc(settings, "oidc", ("email", "kev@jumoo.co.uk"), ("email_verified", "true"))));
+    }
+
+    [Fact]
+    public void Old_oidc_admins_can_match_the_username_when_the_provider_is_trusted_for_it()
+    {
+        var settings = Settings(
+            ("Auth:Oidc:Authority", "https://login.microsoftonline.com/t/v2.0"), ("Auth:Oidc:ClientId", "id"), ("Auth:Oidc:TrustUsername", "true"),
+            ("Auth:Admins:0", "oidc:kev@jumoo.co.uk"));
+
         Assert.True(Allowed(settings, "oidc", Oidc(settings, "oidc", ("preferred_username", "kev@jumoo.co.uk"))));
+    }
+
+    [Fact]
+    public void Oidc_user_rules_need_a_trusted_username_or_a_tenant()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Settings([.. Google, ("Auth:Access:0:Provider", "google"), ("Auth:Access:0:User", "kev")]));
+        Assert.Contains("TrustUsername", error.Message);
+
+        var trusted = Settings([.. Google, ("Auth:Providers:google:TrustUsername", "true"), ("Auth:Access:0:Provider", "google"), ("Auth:Access:0:User", "kev")]);
+        Assert.True(Allowed(trusted, "google", Oidc(trusted, "google", ("preferred_username", "kev"))));
+        Assert.Contains(trusted.Warnings, w => w.Contains("TrustUsername"));
+
+        var tenant = Settings([.. Google, ("Auth:Access:0:Provider", "google"), ("Auth:Access:0:User", "kev"), ("Auth:Access:0:Tenant", "t1")]);
+        Assert.True(Allowed(tenant, "google", Oidc(tenant, "google", ("preferred_username", "kev"), ("tid", "t1"))));
+        Assert.False(Allowed(tenant, "google", Oidc(tenant, "google", ("preferred_username", "kev"), ("tid", "t2"))));
+    }
+
+    private static readonly (string, string?)[] EntraCommon =
+    [
+        ("Auth:Providers:ms:Type", "oidc"),
+        ("Auth:Providers:ms:Authority", "https://login.microsoftonline.com/common/v2.0"),
+        ("Auth:Providers:ms:ClientId", "id"),
+    ];
+
+    [Theory]
+    [InlineData("Auth:Access:0:Anyone", "true")]
+    [InlineData("Auth:Access:0:EmailDomain", "jumoo.co.uk")]
+    public void Multi_tenant_entra_rules_need_a_tenant_or_subject(string key, string value)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Settings([.. EntraCommon, ("Auth:Access:0:Provider", "ms"), (key, value)]));
+        Assert.Contains("Tenant or a Subject", error.Message);
+
+    }
+
+    [Fact]
+    public void Multi_tenant_entra_rules_with_a_tenant_are_fine()
+        => Settings([.. EntraCommon, ("Auth:Access:0:Provider", "ms"), ("Auth:Access:0:EmailDomain", "jumoo.co.uk"), ("Auth:Access:0:Tenant", "t1")]);
+
+    [Theory]
+    [InlineData("TrustEmail")]
+    [InlineData("TrustUsername")]
+    public void Multi_tenant_entra_cannot_trust_email_or_username(string setting)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Settings([.. EntraCommon, ($"Auth:Providers:ms:{setting}", "true")]));
+        Assert.Contains("single tenant", error.Message);
+    }
+
+    [Fact]
+    public void Anyone_on_github_is_refused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Settings([.. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:Anyone", "true")]));
+        Assert.Contains("everyone with a GitHub account", error.Message);
+    }
+
+    [Fact]
+    public void GitHub_login_rules_warn_that_logins_can_change()
+    {
+        Assert.Contains(Settings([.. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:User", "octocat")]).Warnings,
+            w => w.Contains("renamed"));
+        Assert.Empty(Settings([.. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:Subject", "583231")]).Warnings);
+    }
+
+    [Fact]
+    public void Authority_must_be_https()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Settings(
+            ("Auth:Providers:kc:Authority", "http://keycloak.local/realms/x"), ("Auth:Providers:kc:ClientId", "id")));
+        Assert.Contains("https", error.Message);
     }
 
     [Fact]

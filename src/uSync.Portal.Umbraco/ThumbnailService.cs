@@ -65,7 +65,8 @@ public class ThumbnailService
     private async Task<byte[]?> TakeAsync(string url)
     {
         if (BrowserPath is not { } browser) return null;
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != "http" && uri.Scheme != "https")) return null;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != "http" && uri.Scheme != "https")
+            || uri.AbsoluteUri.StartsWith('-')) return null;
 
         var work = Directory.CreateTempSubdirectory("uds-thumb-");
         var file = Path.Combine(work.FullName, "shot.png");
@@ -82,6 +83,9 @@ public class ThumbnailService
             {
                 "--headless=new", "--disable-gpu", "--hide-scrollbars", "--mute-audio",
                 "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+                // only the page itself: no sync, updates, safe-browsing pings or other calls home.
+                "--disable-background-networking", "--disable-component-update", "--disable-sync",
+                "--disable-default-apps", "--disable-domain-reliability", "--no-pings", "--incognito",
                 $"--user-data-dir={work.FullName}", $"--window-size={Width},{Height}",
                 $"--screenshot={file}", uri.AbsoluteUri,
             })

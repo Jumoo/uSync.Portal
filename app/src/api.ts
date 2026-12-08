@@ -62,6 +62,20 @@ export interface DeployState {
 
 export const shortSha = (sha?: string | null) => (sha ? sha.slice(0, 7) : '?');
 
+/**
+ * A link from site or provider data, only if it's http(s). Lit doesn't check href values, so a
+ * javascript: link in a site's answer would otherwise run (the CSP blocks it too).
+ */
+export function safeHref(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  try {
+    const parsed = new URL(url, location.href);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** A one-word view of a deploy state, for tags. */
 export function syncSummary(state: DeployState): { label: string; color: 'positive' | 'warning' | 'danger' | 'default' } {
   const c = state.compare;

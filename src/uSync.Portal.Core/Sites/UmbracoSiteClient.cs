@@ -5,6 +5,8 @@ using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
 
+using uSync.Portal.Hosting;
+
 namespace uSync.Portal.Sites;
 
 public record SiteResponse(int StatusCode, string Body, string? Location = null)
@@ -30,11 +32,15 @@ public class UmbracoSiteClient
     // site can stall (seen on SQLite sites), and the others only need to reuse the result.
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _tokenLocks = new();
 
-    public UmbracoSiteClient(IHttpClientFactory httpClientFactory, SiteRegistry registry, ILogger<UmbracoSiteClient> logger)
+    private readonly bool _requireHttps;
+
+    public UmbracoSiteClient(IHttpClientFactory httpClientFactory, SiteRegistry registry, ILogger<UmbracoSiteClient> logger,
+        IConfiguration configuration, IHostEnvironment environment)
     {
         _httpClientFactory = httpClientFactory;
         _registry = registry;
         _logger = logger;
+        _requireHttps = PortalHttps.IsRequired(configuration, environment);
     }
 
     public Task<SiteResponse> GetAsync(SiteConfig site, string path)
@@ -47,6 +53,13 @@ public class UmbracoSiteClient
     {
         if (!path.StartsWith("/umbraco/", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Only /umbraco/ paths can be called", nameof(path));
+
+        // when the portal itself insists on HTTPS, it won't send a site's secret over plain HTTP either.
+        if (_requireHttps && site.UrlProblem() is { } problem)
+        {
+            _logger.LogWarning("Not calling {site}: {problem}", site.Id, problem);
+            return new SiteResponse(502, JsonError("The site's url in sites.json isn't https, so the portal won't send it credentials"));
+        }
 
         var client = _httpClientFactory.CreateClient(HttpClientName);
 

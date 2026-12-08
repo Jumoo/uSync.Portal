@@ -9,7 +9,7 @@
 export * from 'lit';
 export { keyed } from 'lit/directives/keyed.js';
 
-export { api, describeError, sleep, has, shortSha, type ApiResult, type Site } from './api.js';
+export { api, describeError, sleep, has, shortSha, safeHref, type ApiResult, type Site } from './api.js';
 export { notify, confirmAction } from './ui.js';
 export { panelStyles } from './components/shared-styles.js';
 export { extensions, type Manifest, type ManifestSiteView, type SiteViewContext } from './extensions/registry.js';

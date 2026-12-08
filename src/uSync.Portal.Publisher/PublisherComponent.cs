@@ -1,5 +1,6 @@
 using uSync.Portal.Components;
 using uSync.Portal.Endpoints;
+using uSync.Portal.Sites;
 
 namespace uSync.Portal.Publisher;
 
@@ -119,9 +120,26 @@ public class PublisherComponent : IPortalComponent
     {
         if (c.Registry.Get(id) is not { } site || !site.Has(Feature)) return PortalResults.UnknownSite();
 
-        if (PortalResults.ToSitePath(site, path) is not { } safePath)
-            return Results.BadRequest(new { title = "Not a status url on this site" });
+        if (PipelineStatusPath(site, path) is not { } safePath)
+            return Results.BadRequest(new { title = "Not a Publisher status url on this site" });
 
         return PortalResults.Raw(await c.Client.GetAsync(site, safePath));
+    }
+
+    private const string PipelineStatusPrefix = "/umbraco/jumoo/api/v1/processing/PipelineStatus/";
+
+    /// <summary>
+    ///  The path comes back from the browser, so it's held to the one shape Publisher/Start hands
+    ///  out (Jumoo.Processing's PipelineStatus/{id}). Anything else under /umbraco/ would let the
+    ///  browser read any endpoint the site's API user can.
+    /// </summary>
+    public static string? PipelineStatusPath(SiteConfig site, string? url)
+    {
+        if (PortalResults.ToSitePath(site, url) is not { } path
+            || !path.StartsWith(PipelineStatusPrefix, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var id = path[PipelineStatusPrefix.Length..];
+        return id.Length is > 0 and <= 64 && id.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '-') ? path : null;
     }
 }
