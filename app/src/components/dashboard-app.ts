@@ -17,8 +17,10 @@ const sunIcon = svg`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93
 const moonIcon = svg`<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>`;
 import './site-card.js';
 import './site-list.js';
+import './site-overview.js';
 
 // the open site is in the address (#/site/<id>), so a reload or a shared link keeps it.
+// no site in the address is the landing page.
 const siteFromHash = () => decodeURIComponent(location.hash.match(/^#\/site\/(.+)$/)?.[1] ?? '');
 
 interface LoginProvider {
@@ -51,12 +53,20 @@ export class DashboardAppElement extends LitElement {
 
   #onHash = () => {
     const id = siteFromHash();
-    if (id && this._sites?.some((s) => s.id === id)) this._selected = id;
+    if (!id) this._selected = undefined;
+    else if (this._sites?.some((s) => s.id === id)) this._selected = id;
   };
 
   #select(id: string) {
     this._selected = id;
     history.replaceState(null, '', `#/site/${encodeURIComponent(id)}`);
+  }
+
+  /** back to the landing page */
+  #home(e: Event) {
+    e.preventDefault();
+    this._selected = undefined;
+    history.replaceState(null, '', location.pathname + location.search);
   }
 
   declare _theme: Theme;
@@ -111,7 +121,7 @@ export class DashboardAppElement extends LitElement {
     }
     this._sites = sites.body;
     const fromHash = siteFromHash();
-    this._selected = sites.body.some((s) => s.id === fromHash) ? fromHash : sites.body[0]?.id;
+    this._selected = sites.body.some((s) => s.id === fromHash) ? fromHash : undefined;
     // every site's status up front, for the list; the open site reads the same copy.
     for (const site of sites.body) siteStates.load(site);
   }
@@ -159,7 +169,9 @@ export class DashboardAppElement extends LitElement {
                   <div class="about"><uds-portal-about></uds-portal-about></div>
                 </uui-popover-container>`
             : html`<span class="logo-mark" aria-hidden="true">${unsafeSVG(uSyncLogo)}</span>`}
-          <span>uSync<span class="logo-part">.Portal</span></span>
+          ${this._sites
+            ? html`<a class="home" href="/" title="All sites" @click=${(e: Event) => this.#home(e)}>uSync<span class="logo-part">.Portal</span></a>`
+            : html`<span>uSync<span class="logo-part">.Portal</span></span>`}
         </span>
         ${me?.provider === 'dev' ? html`<uui-tag look="primary" color="warning">local dev login</uui-tag>` : nothing}
         <span class="spacer"></span>
@@ -183,7 +195,10 @@ export class DashboardAppElement extends LitElement {
             <main>
               ${selected
                 ? keyed(selected.id, html`<uds-site-card .site=${selected} .allSites=${this._sites}></uds-site-card>`)
-                : html`<p class="muted">No sites in sites.json.</p>`}
+                : this._sites.length
+                  ? html`<uds-site-overview .sites=${this._sites}
+                      @select=${(e: CustomEvent<string>) => this.#select(e.detail)}></uds-site-overview>`
+                  : html`<p class="muted">No sites in sites.json.</p>`}
             </main>
           </div>`
         : html`<main>
@@ -248,6 +263,18 @@ export class DashboardAppElement extends LitElement {
       font-weight: 400;
       letter-spacing: normal;
     }
+    a.home {
+      color: inherit;
+      text-decoration: none;
+      border-radius: var(--uui-border-radius);
+    }
+    a.home:hover {
+      text-decoration: underline;
+    }
+    a.home:focus-visible {
+      outline: 2px solid var(--uui-color-focus);
+      outline-offset: 2px;
+    }
     .logo-part {
       font-weight: 400;
       opacity: 0.8;
@@ -296,6 +323,11 @@ export class DashboardAppElement extends LitElement {
     .split main > uds-site-card {
       flex: 1;
       min-height: 0;
+    }
+    .split main > uds-site-overview,
+    .split main > p {
+      overflow-y: auto;
+      padding: var(--uui-size-layout-1);
     }
     @media (max-width: 800px) {
       .split {
