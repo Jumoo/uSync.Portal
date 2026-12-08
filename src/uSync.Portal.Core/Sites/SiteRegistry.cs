@@ -89,6 +89,22 @@ public class SiteRegistry
         => All.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
+    ///  A component's own block on a site in sites.json (e.g. <c>"iis": { ... }</c>), bound to
+    ///  <typeparamref name="T"/>. Lets a component add settings without a change to
+    ///  <see cref="SiteConfig"/>. Null when the site or the block isn't there.
+    /// </summary>
+    public T? GetSection<T>(string id, string name) where T : class
+    {
+        foreach (var site in _configuration.GetSection("sites").GetChildren())
+        {
+            if (!string.Equals(site["id"], id, StringComparison.OrdinalIgnoreCase)) continue;
+            var section = site.GetSection(name);
+            return section.Exists() ? section.Get<T>() : null;
+        }
+        return null;
+    }
+
+    /// <summary>
     ///  secretRef is a configuration key, so the secret can come from user secrets,
     ///  an environment variable (SiteSecrets__source) or Key Vault (SiteSecrets--source).
     /// </summary>

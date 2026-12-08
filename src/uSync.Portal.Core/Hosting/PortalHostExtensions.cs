@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 
 using uSync.Portal.Auth;
 using uSync.Portal.Components;
@@ -33,6 +35,11 @@ public static class PortalHostExtensions
         Directory.CreateDirectory(webRoot);
         builder.Environment.WebRootPath = webRoot;
         builder.Environment.WebRootFileProvider = new PhysicalFileProvider(webRoot);
+
+        // component packages ship their client files as static web assets (_content/{package}/).
+        // Setting the web root above drops the ones the host added, so add them back. After a
+        // publish they're real files in wwwroot/_content and this finds nothing to add.
+        StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configuration);
 
         // the site list is its own file, watched for changes. Secrets never go in it.
         builder.Configuration.AddJsonFile("sites.json", optional: false, reloadOnChange: true);
@@ -85,6 +92,11 @@ public static class PortalHostExtensions
             s.Id, s.Name, s.Group, s.Url, s.BackofficeUrl, s.Features,
             deploy = s.Deploy is null ? null : new { s.Deploy.Repo, s.Deploy.Workflow, s.Deploy.Ref, s.Deploy.PromoteFrom },
         })));
+
+        // the client manifests components registered; the front end loads each after sign-in.
+        app.MapGet("/api/extensions", (IOptions<PortalClientManifests> manifests)
+                => Results.Json(new { manifests = manifests.Value.Urls }))
+            .RequireAuthorization(PortalAuth.AdminPolicy);
 
         var components = app.Services.GetRequiredService<PortalComponents>();
         var endpoints = new PortalEndpoints(app, sites);

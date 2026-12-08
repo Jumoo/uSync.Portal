@@ -3,6 +3,7 @@ import { LitElement, css, html, nothing, svg } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 
 import { api, describeError, type Site } from '../api.js';
+import { loadServerExtensions } from '../extensions/registry.js';
 import { siteStates } from '../site-state.js';
 import { getTheme, toggleTheme, type Theme } from '../theme.js';
 
@@ -94,6 +95,9 @@ export class DashboardAppElement extends LitElement {
       return;
     }
     if (!me.body.isAdmin) return;
+
+    // component views from the server; the site card redraws as they arrive.
+    loadServerExtensions();
 
     const sites = await api<Site[]>('sites');
     if (!sites.ok) {

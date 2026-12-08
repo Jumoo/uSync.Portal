@@ -325,8 +325,8 @@ project, say). A site whose type has no provider installed gets "No deploy provi
   shows it with its result, who started it and the commit. The site
   references the `uSync.Portal` meta-package, which brings all of them.
 
-The front end is still in the site's `wwwroot` and its views are still registered in the front
-end. Components serving their own front-end manifests and modules is the next step.
+The built-in views are still in the site's `wwwroot` and registered in the front end. A
+component can also bring its own (see "Components that bring their own views" below).
 
 ### Extensions
 
@@ -355,8 +355,54 @@ registered:
   site state), `allSites` and `fresh` (set after Refresh). It reads what it needs.
 - `meta.ownBox`: the view draws its own `uui-box`es (Info, Publisher, Deploy, Checks).
   Otherwise the card puts it in one box headed with the label.
-- `siteView` is the only type so far. Manifests are plain objects so the next step can be a list
-  from the server, each with a module URL for `element`, registered the same way.
+- `siteView` is the only type so far.
+
+#### Components that bring their own views
+
+A component can ship its view with it, the way our Umbraco packages do. The IIS component
+(`uSync.Portal.Iis`) is the first:
+
+- **Razor class library.** The project uses `Microsoft.NET.Sdk.Razor`, so its `wwwroot` is
+  static web assets, served at `/_content/uSync.Portal.Iis/`. A publish copies them into the
+  site's `wwwroot/_content`.
+- **A manifest file, registered by the component.** `wwwroot/portal-manifest.json` holds the
+  same manifests as above, with `js` (relative to the file) in place of `element`. The component
+  registers it in `ConfigureServices` with `services.AddPortalClientManifest<IisComponent>()`. No
+  folder scan: `GET /api/extensions` lists what components registered, and the front end loads
+  each file after sign-in and registers its manifests. A file that fails to load is logged and
+  skipped.
+- **One copy of Lit.** Views import from `@usync/portal` (`app/src/sdk.ts`): Lit plus `api`,
+  `notify`, `confirmAction`, `panelStyles` and the registry. The portal's build puts that module
+  at `/sdk/portal.js`, and a component's Vite build leaves the import out and rewrites it to that
+  URL, so the view shares the portal's Lit and its own bundle is a few kB. UUI elements are
+  registered by the portal; views just use the tags. In dev, Vite serves the source at the same
+  URL and proxies `/_content` to the app.
+- **Building.** The component's csproj runs its Vite build (`client/vite.config.ts`, from the
+  repo root's `node_modules`) before the build when the view's source changed, so `dotnet build`
+  is enough. `-p:SkipFrontEnd=true` skips it. Built `.js` in component `wwwroot`s is git-ignored.
+- **Config blocks.** `SiteRegistry.GetSection<T>(id, "iis")` binds a component's own block on a
+  site in sites.json, so a component adds settings without a change to `SiteConfig`.
+
+#### IIS: start, stop, recycle
+
+For sites hosted in IIS on the portal's own server. Add the `iis` feature and a block:
+
+```json
+"features": [ "iis" ],
+"iis": { "site": "DeployTest-stage", "appPool": "DeployTest-stage" }   // appPool optional: the root app's pool
+```
+
+- `GET /api/sites/{id}/iis`: site and pool state, whether the pool is shared, the bindings.
+  `POST .../iis/start|stop|recycle`, each with an AUDIT line. The IIS names only come from
+  sites.json.
+- Start starts the pool, then the site. Stop stops the site, and its pool unless other IIS sites
+  use it. Recycle recycles the pool.
+- Uses Microsoft.Web.Administration, so Windows only, and the portal has to run as an identity
+  that can manage IIS (an administrator, or an app pool identity given that right). Without it
+  the view says so (503) instead of failing.
+- Tested 2026-12-08: the IIS tab shows on the two DeployTest sites, loaded from the component's
+  `_content` with Lit from `/sdk/portal.js`. A non-elevated portal gets the access message.
+  Start, stop and recycle against real IIS not yet run (needs an elevated portal).
 
 ### Git deploys: is a site in step with its branch?
 

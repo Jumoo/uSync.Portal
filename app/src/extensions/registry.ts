@@ -1,4 +1,4 @@
-import type { Site } from '../api.js';
+import { api, type Site } from '../api.js';
 import type { SiteState } from '../site-state.js';
 
 /**
@@ -88,6 +88,42 @@ export const extensions = new ExtensionRegistry();
 export function siteViewApplies(view: ManifestSiteView, site: Site) {
   const feature = view.conditions?.feature;
   return !feature || site.features.includes(feature);
+}
+
+/** A manifest as a component ships it: JSON, with `js` (relative to the file) for the module. */
+type ManifestJson = Omit<ManifestSiteView, 'element'> & { js: string };
+
+interface ManifestFile {
+  name?: string;
+  extensions: ManifestJson[];
+}
+
+/**
+ * Registers the manifests components registered on the server (GET /api/extensions). Each is a
+ * JSON file, usually in the component's own package at /_content/{package}/. A file that fails
+ * to load is logged and skipped, so one broken component doesn't take the rest down.
+ */
+export async function loadServerExtensions() {
+  const list = await api<{ manifests: string[] }>('extensions');
+  if (!list.ok) return;
+  await Promise.all(
+    list.body.manifests.map(async (url) => {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`${response.status}`);
+        const file = (await response.json()) as ManifestFile;
+        const base = new URL(url, location.href);
+        extensions.registerMany(
+          file.extensions.map(({ js, ...m }) => {
+            const module = new URL(js, base).href;
+            return { ...m, element: () => import(/* @vite-ignore */ module) };
+          }),
+        );
+      } catch (e) {
+        console.warn(`uSync.Portal: could not load extensions from ${url}`, e);
+      }
+    }),
+  );
 }
 
 const loaded = new Map<string, Promise<void>>();
