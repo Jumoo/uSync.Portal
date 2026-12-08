@@ -27,9 +27,15 @@
   <Target Name="BuildPortalApp" BeforeTargets="AssignTargetPaths" Inputs="@(ClientSource)" Outputs="$(ClientOutput)" Condition="'$(SkipFrontEnd)' != 'true'">
     <Exec Command="npm ci" WorkingDirectory="$(RepoRoot)" Condition="!Exists('$(RepoRoot)/node_modules')" />
     <Exec Command="npm run build" WorkingDirectory="$(RepoRoot)" />
-    <!-- Vite empties wwwroot and the bundle names carry a hash: list the files again. -->
+    <!--
+      Vite empties wwwroot and the bundle names carry a hash: list the files again.
+      Content was globbed when the project was evaluated, before Vite ran, so it still holds the
+      old bundle names. A wildcard Remove inside a target is matched against the disk as it is
+      now, which no longer has those files, so it would leave them in Content and the static web
+      assets step would fail on a missing file. Remove by item instead: everything under wwwroot.
+    -->
     <ItemGroup>
-      <Content Remove="wwwroot/**" />
+      <Content Remove="@(Content)" Condition="$([System.String]::Copy('%(Content.FullPath)').StartsWith('$(MSBuildProjectDirectory)$([System.IO.Path]::DirectorySeparatorChar)wwwroot$([System.IO.Path]::DirectorySeparatorChar)', StringComparison.OrdinalIgnoreCase))" />
       <Content Include="wwwroot/**" ExcludeFromSingleFile="true" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
