@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using uSync.Portal.Auth;
 using uSync.Portal.Components;
 using uSync.Portal.Endpoints;
+using uSync.Portal.Hosting;
 using uSync.Portal.Sites;
 
 // in the framework's namespaces, so a site's Program.cs needs no usings.
@@ -85,6 +86,7 @@ public static class PortalHostExtensions
         app.UseAuthorization();
 
         app.MapAuthEndpoints();
+        app.MapPortalInfo();
 
         var sites = app.MapGroup("/api/sites").RequireAuthorization(PortalAuth.AdminPolicy);
         sites.MapGet("", (SiteRegistry registry) => Results.Json(registry.All.Select(s => new

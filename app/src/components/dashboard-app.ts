@@ -1,8 +1,13 @@
 import { LitElement, css, html, nothing, svg } from 'lit';
 
 import { keyed } from 'lit/directives/keyed.js';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+
+// The uSync logo from the uSync backoffice client (fill and stroke are currentColor).
+import uSyncLogo from '../usync-logo.svg?raw';
 
 import { api, describeError, type Site } from '../api.js';
+import './portal-about.js';
 import { loadServerExtensions } from '../extensions/registry.js';
 import { siteStates } from '../site-state.js';
 import { getTheme, toggleTheme, type Theme } from '../theme.js';
@@ -144,7 +149,18 @@ export class DashboardAppElement extends LitElement {
 
     return html`
       <header>
-        <span class="logo">uSync<span class="logo-part">.Portal</span></span>
+        <span class="logo">
+          ${me?.isAdmin
+            ? html`<button class="logo-mark" popovertarget="portal-about" title="About uSync.Portal" aria-label="About uSync.Portal">
+                  ${unsafeSVG(uSyncLogo)}
+                </button>
+                <uui-popover-container id="portal-about" placement="bottom-start" margin="8"
+                  @toggle=${(e: ToggleEvent) => e.newState === 'open' && this.renderRoot.querySelector('uds-portal-about')?.load()}>
+                  <div class="about"><uds-portal-about></uds-portal-about></div>
+                </uui-popover-container>`
+            : html`<span class="logo-mark" aria-hidden="true">${unsafeSVG(uSyncLogo)}</span>`}
+          <span>uSync<span class="logo-part">.Portal</span></span>
+        </span>
         ${me?.provider === 'dev' ? html`<uui-tag look="primary" color="warning">local dev login</uui-tag>` : nothing}
         <span class="spacer"></span>
         <uui-button class="theme" compact look="primary"
@@ -196,9 +212,41 @@ export class DashboardAppElement extends LitElement {
       color: var(--uui-color-header-contrast);
     }
     .logo {
+      display: flex;
+      align-items: center;
+      gap: var(--uui-size-space-3);
       font-size: 18px;
       font-weight: 700;
       letter-spacing: 0.01em;
+    }
+    .logo-mark {
+      display: flex;
+      padding: 0;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+    button.logo-mark {
+      cursor: pointer;
+      border-radius: var(--uui-border-radius);
+    }
+    button.logo-mark:focus-visible {
+      outline: 2px solid var(--uui-color-focus);
+      outline-offset: 2px;
+    }
+    .logo-mark svg {
+      display: block;
+      width: 32px;
+      height: 32px;
+    }
+    .about {
+      padding: var(--uui-size-space-5);
+      background: var(--uui-color-surface);
+      color: var(--uui-color-text);
+      border-radius: var(--uui-border-radius);
+      box-shadow: var(--uui-shadow-depth-3);
+      font-weight: 400;
+      letter-spacing: normal;
     }
     .logo-part {
       font-weight: 400;
