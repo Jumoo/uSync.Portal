@@ -1,0 +1,239 @@
+/*
+  The Jumoo brand on VitePress's default theme. Colours, type and layout come from the brand
+  guidelines (Jumoo/brand, guidelines/design.md): brand blue for links and the wordmark, bright
+  blue for buttons and focus, ink for text, Barlow 400 for headings, the system UI stack for body
+  text. Orange is the one accent, used sparingly. Change the guidelines first, then this file.
+*/
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/barlow-400-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-600-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-700-latin.woff2') format('woff2');
+}
+
+/* ---- light (the default) ---- */
+:root {
+  --jumoo-page: #f6f7f9;
+  --jumoo-surface: #ffffff;
+  --jumoo-surface-2: #eef1f6;
+  --jumoo-ink: #101a28;
+  --jumoo-ink-2: #46536a;
+  --jumoo-ink-3: #6c7a91;
+  --jumoo-line: #dde3ec;
+  --jumoo-accent: #2f6fe4;
+  --jumoo-accent-ink: #1c4899;
+  --jumoo-accent-wash: #eaf1fe;
+  --jumoo-orange: #e8590c;
+  --jumoo-orange-ink: #b4460f;
+  --jumoo-orange-wash: #fdefe6;
+  --jumoo-warn-wash: #fdf4e3;
+  --jumoo-warn-line: #e9d9ae;
+  --jumoo-buy: #2e7d4f;
+  --jumoo-buy-ink: #1f5c39;
+  --jumoo-buy-wash: #e9f5ee;
+  --jumoo-shadow: 0 1px 2px rgba(16, 26, 40, 0.06), 0 8px 24px -12px rgba(16, 26, 40, 0.18);
+
+  --vp-font-family-base: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --vp-font-family-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --jumoo-font-heading: 'Barlow', var(--vp-font-family-base);
+}
+
+/* ---- dark: the visitor's choice from the toggle ---- */
+.dark {
+  --jumoo-page: #0c1118;
+  --jumoo-surface: #141b25;
+  --jumoo-surface-2: #1b2431;
+  --jumoo-ink: #e7edf6;
+  --jumoo-ink-2: #a9b6c9;
+  --jumoo-ink-3: #7e8ca2;
+  --jumoo-line: #26313f;
+  --jumoo-accent: #6d9dff;
+  --jumoo-accent-ink: #a8c4ff;
+  --jumoo-accent-wash: #16233a;
+  --jumoo-orange-ink: #e8590c;
+  --jumoo-orange-wash: #2a1a10;
+  --jumoo-warn-wash: #241f14;
+  --jumoo-warn-line: #3d3524;
+  --jumoo-buy: #4bbd7c;
+  --jumoo-buy-ink: #7ad3a1;
+  --jumoo-buy-wash: #12251b;
+  --jumoo-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* ---- VitePress tokens, from the brand ones ---- */
+:root,
+.dark {
+  --vp-c-bg: var(--jumoo-surface);
+  --vp-c-bg-alt: var(--jumoo-page);
+  --vp-c-bg-elv: var(--jumoo-surface);
+  --vp-c-bg-soft: var(--jumoo-surface-2);
+
+  --vp-c-text-1: var(--jumoo-ink);
+  --vp-c-text-2: var(--jumoo-ink-2);
+  --vp-c-text-3: var(--jumoo-ink-3);
+
+  --vp-c-border: var(--jumoo-line);
+  --vp-c-divider: var(--jumoo-line);
+  --vp-c-gutter: var(--jumoo-line);
+
+  --vp-c-brand-1: var(--jumoo-accent-ink);
+  --vp-c-brand-2: var(--jumoo-accent);
+  --vp-c-brand-3: var(--jumoo-accent);
+  --vp-c-brand-soft: var(--jumoo-accent-wash);
+
+  --vp-button-brand-bg: var(--jumoo-accent);
+  --vp-button-brand-border: var(--jumoo-accent);
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-bg: var(--jumoo-accent-ink);
+  --vp-button-brand-hover-border: var(--jumoo-accent-ink);
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-active-bg: var(--jumoo-accent-ink);
+  --vp-button-alt-bg: var(--jumoo-surface-2);
+  --vp-button-alt-text: var(--jumoo-ink);
+
+  /* call-outs: notes blue, tips green, warnings the brand's warm note colours, orange for danger */
+  --vp-custom-block-info-bg: var(--jumoo-surface-2);
+  --vp-custom-block-note-bg: var(--jumoo-accent-wash);
+  --vp-custom-block-tip-bg: var(--jumoo-buy-wash);
+  --vp-c-tip-1: var(--jumoo-buy-ink);
+  --vp-custom-block-warning-bg: var(--jumoo-warn-wash);
+  --vp-custom-block-warning-border: var(--jumoo-warn-line);
+  --vp-custom-block-danger-bg: var(--jumoo-orange-wash);
+  --vp-c-danger-1: var(--jumoo-orange-ink);
+
+  --vp-home-hero-name-color: var(--jumoo-accent-ink);
+  --vp-sidebar-bg-color: var(--jumoo-page);
+  --vp-code-block-bg: var(--jumoo-surface-2);
+}
+
+.dark {
+  --vp-button-brand-text: #0c1118;
+  --vp-button-brand-hover-text: #0c1118;
+  --vp-code-block-bg: #10161f;
+}
+
+/* ---- type ---- */
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.vp-doc h4,
+.VPHero .name,
+.VPHero .text,
+.VPFeature .title {
+  font-family: var(--jumoo-font-heading);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+
+.vp-doc h1 {
+  font-size: 2.6rem;
+}
+
+.vp-doc h2 {
+  font-size: 1.85rem;
+  border-top-color: var(--jumoo-line);
+}
+
+.vp-doc h3 {
+  font-size: 1.4rem;
+}
+
+.vp-doc p,
+.vp-doc li {
+  line-height: 1.65;
+}
+
+/* the product name, as in the brand lockups: Barlow 600 in brand blue */
+.VPNavBarTitle .title {
+  font-family: var(--jumoo-font-heading);
+  font-weight: 600;
+  font-size: 1.15rem;
+  color: var(--jumoo-accent-ink);
+}
+
+.VPNavBarTitle .logo {
+  height: 28px;
+  border-radius: 6px;
+}
+
+/* sidebar group headings as brand eyebrows: small, uppercase, Barlow 600 */
+.VPSidebarItem.level-0 > .item > .text {
+  font-family: var(--jumoo-font-heading);
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--jumoo-ink-3);
+}
+
+/* ---- surfaces ---- */
+.vp-doc .custom-block,
+.vp-doc div[class*='language-'],
+.vp-doc table,
+.VPFeature {
+  border-radius: 10px;
+}
+
+.VPFeature {
+  background: var(--jumoo-surface);
+  border: 1px solid var(--jumoo-line);
+  box-shadow: var(--jumoo-shadow);
+}
+
+.vp-doc img {
+  border-radius: 10px;
+  border: 1px solid var(--jumoo-line);
+  box-shadow: var(--jumoo-shadow);
+}
+
+.vp-doc a {
+  text-underline-offset: 2px;
+}
+
+/* ---- home page hero: the brand's blue header ---- */
+.VPHome {
+  background: linear-gradient(180deg, var(--jumoo-accent-wash) 0, var(--jumoo-page) 520px);
+}
+
+.VPHero .image-bg {
+  display: none;
+}
+
+.VPHero .image-src {
+  max-width: 180px;
+  max-height: 180px;
+  border-radius: 28px;
+}
+
+/* the one orange accent on the home page: the experimental tag */
+.jumoo-tag {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--jumoo-orange-wash);
+  color: var(--jumoo-orange-ink);
+  font-family: var(--jumoo-font-heading);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}

@@ -19,7 +19,7 @@ Until the packages are on nuget.org, add the Jumoo nightly feed first:
 dotnet nuget add source https://nightly.jumoo.uk/index.json -n "Jumoo Nightly"
 ```
 
-Or build the packages yourself: see [Packing locally](../CONTRIBUTING.md#packing-locally).
+Or build the packages yourself: see [Packing locally](https://github.com/Jumoo/uSync.Portal/blob/main/CONTRIBUTING.md#packing-locally).
 
 ## 2. Create the portal
 

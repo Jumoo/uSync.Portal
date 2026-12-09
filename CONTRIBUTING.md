@@ -100,4 +100,13 @@ Then create a test portal in a folder with a `NuGet.Config` that points at the f
 
 ## Docs
 
-The docs in `docs/` are plain Markdown, served by GitHub Pages. One topic per page, and every page links back to [the index](docs/index.md). Use concrete examples (a `sites.json` block, a command) over description, and link to Umbraco's or Microsoft's docs rather than repeating them.
+The docs in `docs/` are Markdown pages built into a site with [VitePress](https://vitepress.dev/), and published to GitHub Pages by `.github/workflows/docs.yml` when they change on `main`. Preview them with live reload:
+
+```powershell
+npm run docs:dev
+```
+
+- One topic per page. A new page goes in the sidebar in `docs/.vitepress/config.mts`.
+- Use concrete examples (a `sites.json` block, a command) over description, and link to Umbraco's or Microsoft's docs rather than repeating them.
+- Link to other pages by their file (`sites.md#credentials`). Link to files outside `docs/`, such as this one, by their GitHub URL. `npm run docs:build` fails on a dead link.
+- The look follows the Jumoo brand guidelines (`Jumoo/brand`, `guidelines/design.md`), in `docs/.vitepress/theme/brand.css`. The fonts and the uSync badge in `docs/public` are copied from that repo.

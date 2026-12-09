@@ -10,7 +10,10 @@
     "typecheck": "tsc",
     "publish": "dotnet publish server -c Release -o publish",
     "secrets": "pwsh -File scripts/Set-LocalSecrets.ps1",
-    "pack:local": "pwsh -File scripts/Pack-Local.ps1"
+    "pack:local": "pwsh -File scripts/Pack-Local.ps1",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "keywords": [],
   "author": "",
@@ -18,7 +21,8 @@
   "type": "module",
   "devDependencies": {
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitepress": "^1.6.4"
   },
   "private": true,
   "dependencies": {
