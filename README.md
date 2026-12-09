@@ -60,7 +60,7 @@ In Development you sign in as "Local developer". Anywhere else the portal needs 
 
 ## Documentation
 
-The [docs](docs/index.md) cover setting up sites, every setting, sign-in, deploys, hosting and writing your own components.
+The [docs at portal.jumoo.co.uk](https://portal.jumoo.co.uk) cover setting up sites, every setting, sign-in, deploys, hosting and writing your own components.
 
 ## Contributing and security
 
