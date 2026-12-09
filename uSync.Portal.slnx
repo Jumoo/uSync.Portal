@@ -11,7 +11,12 @@
     <Project Path="src/uSync.Portal.USync/uSync.Portal.USync.csproj" />
     <Project Path="src/uSync.Portal/uSync.Portal.csproj" />
   </Folder>
+  <Folder Name="/src/agent/">
+    <Project Path="src/uSync.Portal.Agent/uSync.Portal.Agent.csproj" />
+    <Project Path="src/uSync.Portal.Umbraco.Agent/uSync.Portal.Umbraco.Agent.csproj" />
+  </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/uSync.Portal.Agent.Tests/uSync.Portal.Agent.Tests.csproj" />
     <Project Path="tests/uSync.Portal.Core.Tests/uSync.Portal.Core.Tests.csproj" />
     <Project Path="tests/uSync.Portal.Deploy.AzureDevOps.Tests/uSync.Portal.Deploy.AzureDevOps.Tests.csproj" />
   </Folder>

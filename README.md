@@ -19,6 +19,13 @@ A portal is a small ASP.NET Core site made from the `dotnet new` template. The p
 2. Add an API User to that group, with a client credential whose id starts `umbraco-back-office-` (for example `umbraco-back-office-dashboard`).
 3. For Publisher pushes, the sites need matching Publisher `AppId`/`AppKey` settings.
 4. The uSync view (the `usync` feature) runs reports, imports and exports. Zip download and upload stay in the backoffice, where uSync keeps them for admins.
+5. For the `deploy` feature, install `uSync.Portal.Umbraco.Agent` in the site. It adds `GET /umbraco/management/api/v1/deployment/info`, which tells the portal which commit the site runs. There is no code to write and no pipeline step:
+   - On GitHub Actions and Azure Pipelines, the package's build file stamps the commit, branch, run and actor into the site's assembly when it is built.
+   - On other CI, pass them yourself: `dotnet publish -p:USyncPortalCommit=<sha> -p:USyncPortalBranch=<branch> -p:USyncPortalRunUrl=<url>`.
+   - A local build reports the commit the .NET SDK stamps in, as a local build.
+   - A pipeline that builds once and deploys that build to several servers can drop a `deploy-info.json` (`commit`, `branch`, `runUrl`, `deployedAt`, ...) next to the app at deploy time; it wins over the build stamp.
+
+   Set `uSyncPortal:Agent:DeploymentInfo` to `false` to turn the endpoint off, or `<USyncPortalStampBuild>false</USyncPortalStampBuild>` to stop the stamping. The site-type-agnostic part (the stamping and reading) is in `uSync.Portal.Agent`, for agents on other kinds of ASP.NET Core site later.
 
 ### Create the portal
 
@@ -196,6 +203,8 @@ This repo holds the packages, the template, and `server/`, a dev host that uses 
 | `src/uSync.Portal.Client` | The built front end as static web assets, served at `/` |
 | `src/uSync.Portal.*` | The built-in components |
 | `src/uSync.Portal` | The meta-package a site references |
+| `src/uSync.Portal.Agent` | Installed in a managed site, not the portal: build stamping and reading what the site runs |
+| `src/uSync.Portal.Umbraco.Agent` | The agent for Umbraco sites: the Management API endpoint |
 | `templates/` | `uSync.Portal.Templates`, the `dotnet new usync-portal` template |
 | `server/` | The in-repo dev host |
 

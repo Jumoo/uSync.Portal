@@ -43,7 +43,10 @@ export interface DeployState {
     runNumber?: string;
     runUrl?: string;
     actor?: string;
+    /** from a deploy-info.json the deploy wrote */
     deployedAt?: string;
+    /** from the build stamp (uSync.Portal.Umbraco.Agent): when CI built what the site runs */
+    builtAt?: string;
     environment?: string;
   } | null;
   runningError?: string | null;
