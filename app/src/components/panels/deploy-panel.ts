@@ -262,6 +262,7 @@ export class DeployPanelElement extends LitElement {
   render() {
     const d = this.site.deploy;
     return html`
+      ${this.#canDeploy && d ? this.#renderPromote() : nothing}
       <uui-box headline="Deploy">
         ${this.#renderState()}
         ${this.#canDeploy && d
@@ -275,10 +276,7 @@ export class DeployPanelElement extends LitElement {
           : html`<p class="muted">This site tracks ${d?.ref} but has no deploy workflow.</p>`}
       </uui-box>
       ${this.#canDeploy && d
-        ? html`
-            ${this.#renderPromote()}
-            <uui-box headline="Recent runs">${this.#renderRuns()}</uui-box>
-          `
+        ? html`<uui-box headline="Recent runs">${this.#renderRuns()}</uui-box>`
         : nothing}
     `;
   }
