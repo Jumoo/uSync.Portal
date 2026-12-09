@@ -22,7 +22,7 @@
   "devDependencies": {
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "vitepress": "^1.6.4"
+    "vitepress": "2.0.0-alpha.21"
   },
   "private": true,
   "dependencies": {
