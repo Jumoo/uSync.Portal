@@ -59,21 +59,26 @@ public class SiteLink
 
 /// <summary>
 ///  How the portal signs in to a site. The secret is always the site's <c>secretRef</c>, and the
-///  client id its <c>clientId</c>.
+///  client id its <c>clientId</c>. Each type is an <see cref="ISiteAuthenticator"/>.
 /// </summary>
 public class SiteCredentials
 {
     public const string None = "none";
     public const string Bearer = "bearer";
     public const string Header = "header";
+    public const string Basic = "basic";
     public const string ClientCredentials = "clientCredentials";
 
     /// <summary>
     ///  <c>none</c>; <c>bearer</c> (the secret as a bearer token); <c>header</c> (the secret in
-    ///  <see cref="HeaderName"/>, an API key); or <c>clientCredentials</c> (an OAuth token from
-    ///  <see cref="TokenPath"/> on the site itself).
+    ///  <see cref="HeaderName"/>, an API key); <c>basic</c> (HTTP Basic, <see cref="Username"/>
+    ///  and the secret); <c>clientCredentials</c> (an OAuth token from <see cref="TokenPath"/> on
+    ///  the site itself); or one a component adds.
     /// </summary>
     public string Type { get; set; } = None;
+
+    /// <summary>For <c>basic</c>: the user name. The site's clientId when it's left out.</summary>
+    public string? Username { get; set; }
 
     /// <summary>For <c>header</c>: the header the secret goes in, e.g. X-Api-Key.</summary>
     public string? HeaderName { get; set; }
@@ -86,6 +91,9 @@ public class SiteCredentials
 
     /// <summary>For <c>clientCredentials</c>: the scope to ask for, if the server wants one.</summary>
     public string? Scope { get; set; }
+
+    /// <summary>Anything else a component's authenticator needs. Never a secret: those go under secretRef.</summary>
+    public Dictionary<string, string>? Options { get; set; }
 }
 
 /// <summary>The site types the portal knows, from every component.</summary>

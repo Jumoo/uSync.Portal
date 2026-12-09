@@ -125,8 +125,12 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": [ "none", "bearer", "header", "clientCredentials" ],
-          "description": "none; bearer (the secret as a bearer token); header (the secret in headerName, an API key); clientCredentials (an OAuth token from tokenPath on the site, as clientId)."
+          "anyOf": [ { "enum": [ "none", "bearer", "header", "basic", "clientCredentials" ] }, { "type": "string" } ],
+          "description": "none; bearer (the secret as a bearer token); header (the secret in headerName, an API key); basic (HTTP Basic: username and the secret, e.g. a WordPress application password); clientCredentials (an OAuth token from tokenPath on the site, as clientId); or one a component package adds."
+        },
+        "username": {
+          "type": "string",
+          "description": "For basic: the user name. The site's clientId when it's left out."
         },
         "headerName": {
           "type": "string",
@@ -139,7 +143,12 @@
           "description": "For clientCredentials: the token endpoint's path on the site itself, so the secret never goes anywhere else.",
           "examples": [ "/connect/token" ]
         },
-        "scope": { "type": "string", "description": "For clientCredentials: the scope to ask for." }
+        "scope": { "type": "string", "description": "For clientCredentials: the scope to ask for." },
+        "options": {
+          "type": "object",
+          "description": "Anything else a component's credentials type needs. Never a secret: those go under secretRef.",
+          "additionalProperties": { "type": "string" }
+        }
       }
     },
 

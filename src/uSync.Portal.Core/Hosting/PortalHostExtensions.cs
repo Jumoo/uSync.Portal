@@ -54,6 +54,8 @@ public static class PortalHostExtensions
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         builder.Services.AddSingleton<SiteRegistry>();
         builder.Services.AddSingleton<SiteTypes>();
+        builder.Services.AddBuiltInSiteAuthenticators();
+        builder.Services.AddSingleton<SiteAuthenticators>();
         builder.Services.AddSingleton<SiteClient>();
         builder.Services.AddScoped<SiteActions>();
 
@@ -151,6 +153,7 @@ public static class PortalHostExtensions
             app.Logger.LogWarning("Sign-in settings: {warning}", warning);
 
         var types = app.Services.GetRequiredService<SiteTypes>();
+        var authenticators = app.Services.GetRequiredService<SiteAuthenticators>();
         foreach (var site in app.Services.GetRequiredService<SiteRegistry>().All)
         {
             if (site.UrlProblem() is { } problem)
@@ -158,6 +161,9 @@ public static class PortalHostExtensions
             if (types.For(site) is null)
                 app.Logger.LogWarning("sites.json: site '{site}' has type '{type}', which no component adds (known: {types})",
                     site.Id, site.Type, string.Join(", ", types.All.Select(t => t.Type)));
+            else if (authenticators.For(types.Credentials(site).Type) is null)
+                app.Logger.LogWarning("sites.json: site '{site}' has credentials type '{type}', which no component adds (known: {types})",
+                    site.Id, types.Credentials(site).Type, string.Join(", ", authenticators.Types));
         }
 
         if (app.Configuration.GetValue<bool>("FORWARDEDHEADERS_ENABLED") && !app.Environment.IsDevelopment())

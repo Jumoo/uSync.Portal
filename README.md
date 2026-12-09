@@ -90,10 +90,15 @@ Each site in `sites.json` has a `type`. It decides how the portal signs in to th
   - `status`: an ASP.NET Core health check works, and its `Healthy`, `Degraded` or `Unhealthy` is read.
   - `version`: JSON with a `version` property, or plain text.
   - `deploymentInfo`: JSON with the running `commit` (and `branch`, `source`), for the Deploy view.
-- **`credentials`** says how to sign in: `none` (the default for `http`), `bearer` (the secret as a bearer token), `header` (the secret in `headerName`), or `clientCredentials` (an OAuth token from `tokenPath`, which is always on the site itself). The secret is the one under `secretRef`.
+- **`credentials`** says how to sign in. The secret is always the one under `secretRef`.
+  - `none`: no sign-in. The default for `http` sites.
+  - `bearer`: the secret as a bearer token.
+  - `header`: the secret in the header `headerName` names, an API key.
+  - `basic`: HTTP Basic, with `username` (or `clientId`) and the secret as the password. WordPress application passwords work this way.
+  - `clientCredentials`: an OAuth token from `tokenPath`, which is always on the site itself. Umbraco sites use this.
 - **`links`** adds links to the site's header.
 
-A component package can add a site type with `services.AddSiteType(new SiteType { ... })`, its status with an `ISiteStatusProvider`, and facts in every site's Info view with an `ISiteStatusContributor`. Its views pick their sites with `"conditions": { "siteType": "my-type" }` in its client manifest, and it can add boxes to the Info view with `infoSection` extensions.
+A component package can add a site type with `services.AddSiteType(new SiteType { ... })`, a way of signing in with an `ISiteAuthenticator` (`services.AddSiteAuthenticator<T>()`, picked by `credentials.type`, with its own settings in `credentials.options`), its status with an `ISiteStatusProvider`, and facts in every site's Info view with an `ISiteStatusContributor`. Its views pick their sites with `"conditions": { "siteType": "my-type" }` in its client manifest, and it can add boxes to the Info view with `infoSection` extensions.
 
 ### Settings schemas
 
