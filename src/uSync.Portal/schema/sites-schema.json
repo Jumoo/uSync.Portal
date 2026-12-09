@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "sites-schema.json",
   "title": "uSync.Portal sites.json",
-  "description": "The Umbraco sites the portal shows. No secrets here: each site's client secret goes in user secrets or an environment variable, under the name in secretRef. Edits apply without a restart. Copied into the project by the uSync.Portal package on each build: changes to this schema are overwritten.",
+  "description": "The sites the portal shows: Umbraco sites, other web sites, or a type a component package adds. No secrets here: each site's secret goes in user secrets or an environment variable, under the name in secretRef. Edits apply without a restart. Copied into the project by the uSync.Portal package on each build: changes to this schema are overwritten.",
   "type": "object",
   "required": [ "sites" ],
   "properties": {
@@ -15,7 +15,11 @@
   "definitions": {
     "site": {
       "type": "object",
-      "required": [ "id", "name", "url", "clientId", "secretRef" ],
+      "required": [ "id", "name", "url" ],
+      "if": {
+        "properties": { "type": { "const": "umbraco" } }
+      },
+      "then": { "required": [ "clientId", "secretRef" ] },
       "properties": {
         "id": {
           "type": "string",
@@ -35,20 +39,26 @@
           "description": "The site's address, which the portal calls. https, unless the site is on the portal's own machine: plain HTTP would send its client secret unencrypted.",
           "examples": [ "https://www.example.com" ]
         },
+        "type": {
+          "type": "string",
+          "default": "umbraco",
+          "description": "What kind of site this is. umbraco: an Umbraco v17+ site, signed in to as an API user. http: any web site; its status is a request for its url (or its status endpoint), and it only gets the views that aren't Umbraco's (Info, Deploy, IIS). Component packages can add more types.",
+          "anyOf": [ { "enum": [ "umbraco", "http" ] }, { "type": "string" } ]
+        },
         "backofficeUrl": {
           "type": "string",
           "pattern": "^https?://",
-          "description": "Where the Backoffice link goes, when it isn't <url>/umbraco.",
+          "description": "Umbraco: where the Backoffice link goes, when it isn't <url>/umbraco.",
           "examples": [ "https://admin.example.com/umbraco" ]
         },
         "clientId": {
           "type": "string",
-          "description": "The Umbraco API user's client id, which the portal signs in as.",
+          "description": "The client id the portal signs in as: the Umbraco API user's, or the OAuth client's for clientCredentials.",
           "examples": [ "umbraco-back-office-portal" ]
         },
         "secretRef": {
           "type": "string",
-          "description": "The settings key that holds the client secret, never the secret itself. Set it with Set-Secret.ps1 (user secrets), an environment variable (SiteSecrets__my-site) or Key Vault (SiteSecrets--my-site).",
+          "description": "The settings key that holds the site's secret (client secret, bearer token or API key), never the secret itself. Set it with Set-Secret.ps1 (user secrets), an environment variable (SiteSecrets__my-site) or Key Vault (SiteSecrets--my-site).",
           "examples": [ "SiteSecrets:my-site" ]
         },
         "features": {
@@ -65,8 +75,80 @@
             ]
           }
         },
+        "credentials": { "$ref": "#/definitions/credentials" },
+        "endpoints": {
+          "type": "object",
+          "description": "Paths on the site the portal asks about, by name. They add to or replace the site type's own, and the portal may call them.",
+          "properties": {
+            "status": {
+              "type": "string",
+              "pattern": "^/",
+              "description": "Answers whether the site is up. An ASP.NET Core health check works (Healthy, Degraded and Unhealthy are read). Without one, the portal requests the site's url.",
+              "examples": [ "/health" ]
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^/",
+              "description": "Answers the site's version: JSON with a version property, or plain text.",
+              "examples": [ "/version" ]
+            },
+            "deploymentInfo": {
+              "type": "string",
+              "pattern": "^/",
+              "description": "Answers the commit the site runs, for the deploy feature: JSON with commit (and branch, source).",
+              "examples": [ "/deployment-info" ]
+            }
+          },
+          "additionalProperties": { "type": "string", "pattern": "^/" }
+        },
+        "links": {
+          "type": "array",
+          "description": "More links in the site's header, beside its url and any its type adds (Umbraco: Backoffice).",
+          "items": {
+            "type": "object",
+            "required": [ "label", "url" ],
+            "properties": {
+              "label": { "type": "string" },
+              "url": { "type": "string", "pattern": "^https?://" }
+            }
+          }
+        },
         "deploy": { "$ref": "#/definitions/deploy" },
         "iis": { "$ref": "#/definitions/iis" }
+      }
+    },
+
+    "credentials": {
+      "type": "object",
+      "description": "How the portal signs in to the site. Leave it out to use the site type's own way (Umbraco: clientCredentials at the backoffice token endpoint; http: none). The secret is always the one under secretRef.",
+      "required": [ "type" ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "anyOf": [ { "enum": [ "none", "bearer", "header", "basic", "clientCredentials" ] }, { "type": "string" } ],
+          "description": "none; bearer (the secret as a bearer token); header (the secret in headerName, an API key); basic (HTTP Basic: username and the secret, e.g. a WordPress application password); clientCredentials (an OAuth token from tokenPath on the site, as clientId); or one a component package adds."
+        },
+        "username": {
+          "type": "string",
+          "description": "For basic: the user name. The site's clientId when it's left out."
+        },
+        "headerName": {
+          "type": "string",
+          "description": "For header: the header the secret goes in.",
+          "examples": [ "X-Api-Key" ]
+        },
+        "tokenPath": {
+          "type": "string",
+          "pattern": "^/[^/]",
+          "description": "For clientCredentials: the token endpoint's path on the site itself, so the secret never goes anywhere else.",
+          "examples": [ "/connect/token" ]
+        },
+        "scope": { "type": "string", "description": "For clientCredentials: the scope to ask for." },
+        "options": {
+          "type": "object",
+          "description": "Anything else a component's credentials type needs. Never a secret: those go under secretRef.",
+          "additionalProperties": { "type": "string" }
+        }
       }
     },
 

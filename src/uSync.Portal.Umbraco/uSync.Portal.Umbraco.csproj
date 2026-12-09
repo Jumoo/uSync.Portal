@@ -1,8 +1,34 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!--
+    A Razor class library, so its wwwroot (the client manifest and the built views) ships as
+    static web assets, served at /_content/uSync.Portal.Umbraco/.
+  -->
   <PropertyGroup>
-    <Description>uSync.Portal component. Umbraco CMS views: status, site details, thumbnails, indexes, cache, health checks and logs.</Description>
+    <Description>uSync.Portal component. The Umbraco site type: status, site details, indexes, cache, health checks and logs from the Management API.</Description>
+    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../uSync.Portal.Core/uSync.Portal.Core.csproj" />
   </ItemGroup>
+
+  <!--
+    Builds the views (client/) into wwwroot with Vite, from the repo root where node_modules is.
+    Only when the source changed. Pass -p:SkipFrontEnd=true to skip.
+  -->
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildProjectDirectory)/../..</RepoRoot>
+    <ClientOutput>wwwroot/umbraco-info.js</ClientOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClientSource Include="client/**/*.ts" />
+    <ClientSource Include="$(RepoRoot)/app/src/sdk.ts" />
+  </ItemGroup>
+  <Target Name="BuildPortalClient" BeforeTargets="AssignTargetPaths" Inputs="@(ClientSource)" Outputs="$(ClientOutput)" Condition="'$(SkipFrontEnd)' != 'true'">
+    <Exec Command="npm ci" WorkingDirectory="$(RepoRoot)" Condition="!Exists('$(RepoRoot)/node_modules')" />
+    <Exec Command="npx vite build -c src/uSync.Portal.Umbraco/client/vite.config.ts" WorkingDirectory="$(RepoRoot)" />
+    <!-- a first build: the files weren't there when the project was read, so add them now. -->
+    <ItemGroup>
+      <Content Include="wwwroot/*.js" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
 </Project>

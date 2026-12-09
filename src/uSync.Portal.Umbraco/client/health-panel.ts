@@ -1,7 +1,5 @@
-import { LitElement, css, html, nothing } from 'lit';
-
-import { api, describeError, safeHref, type Site } from '../../api.js';
-import { panelStyles } from '../shared-styles.js';
+// Lit and the portal helpers come from the portal itself (see app/src/sdk.ts), never bundled here.
+import { api, css, describeError, html, LitElement, nothing, panelStyles, safeHref, type Site } from '@usync/portal';
 
 type ResultType = 'Success' | 'Warning' | 'Error' | 'Info';
 

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 
 using uSync.Portal.Components;
 using uSync.Portal.Endpoints;
+using uSync.Portal.Sites.Status;
 
 namespace uSync.Portal.USync;
 
@@ -22,7 +23,10 @@ public class USyncComponent : IPortalComponent
     private const string USync = "/umbraco/usync/api/v1";
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
-        => services.AddPortalClientManifest<USyncComponent>();
+    {
+        services.AddPortalClientManifest<USyncComponent>();
+        services.AddSingleton<ISiteStatusContributor, USyncStartupStatus>();
+    }
 
     public void MapEndpoints(PortalEndpoints endpoints)
     {

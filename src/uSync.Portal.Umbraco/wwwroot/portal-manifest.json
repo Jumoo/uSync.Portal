@@ -1,0 +1,55 @@
+{
+  "name": "uSync.Portal.Umbraco",
+  "extensions": [
+    {
+      "type": "infoSection",
+      "alias": "uds.infoSection.umbraco",
+      "name": "Umbraco details",
+      "weight": 500,
+      "js": "umbraco-info.js",
+      "elementName": "uds-umbraco-info",
+      "meta": { "label": "Umbraco", "wide": true },
+      "conditions": { "siteType": "umbraco" }
+    },
+    {
+      "type": "siteView",
+      "alias": "uds.siteView.logs",
+      "name": "Log viewer",
+      "weight": 700,
+      "js": "logs-panel.js",
+      "elementName": "uds-logs-panel",
+      "meta": { "label": "Logs", "icon": "clipboard" },
+      "conditions": { "feature": "logs", "siteType": "umbraco" }
+    },
+    {
+      "type": "siteView",
+      "alias": "uds.siteView.checks",
+      "name": "Health checks",
+      "weight": 600,
+      "js": "health-panel.js",
+      "elementName": "uds-health-panel",
+      "meta": { "label": "Checks", "icon": "check", "ownBox": true },
+      "conditions": { "feature": "health", "siteType": "umbraco" }
+    },
+    {
+      "type": "siteView",
+      "alias": "uds.siteView.indexes",
+      "name": "Examine indexes",
+      "weight": 500,
+      "js": "index-panel.js",
+      "elementName": "uds-index-panel",
+      "meta": { "label": "Indexes", "icon": "search" },
+      "conditions": { "feature": "indexes", "siteType": "umbraco" }
+    },
+    {
+      "type": "siteView",
+      "alias": "uds.siteView.cache",
+      "name": "Published cache",
+      "weight": 400,
+      "js": "cache-panel.js",
+      "elementName": "uds-cache-panel",
+      "meta": { "label": "Cache", "icon": "document" },
+      "conditions": { "feature": "cache", "siteType": "umbraco" }
+    }
+  ]
+}

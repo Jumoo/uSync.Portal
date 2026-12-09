@@ -13,9 +13,6 @@ namespace uSync.Portal.Deploy;
 /// </summary>
 public class DeployComponent : IPortalComponent
 {
-    /// <summary>The site endpoint that reports the running commit (see the deploy test site).</summary>
-    private const string DeploymentInfoPath = "/umbraco/management/api/v1/deployment/info";
-
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
         => services.AddSingleton<DeployProviders>();
 
@@ -74,12 +71,13 @@ public class DeployComponent : IPortalComponent
     public record PromoteRequest(string Sha);
 
     /// <summary>What the site runs, what its branch is at, and the commits in between.</summary>
-    private static async Task<IResult> State(string id, DeployProviders providers, UmbracoSiteClient client, CancellationToken ct)
+    private static async Task<IResult> State(string id, DeployProviders providers, SiteClient client, CancellationToken ct)
     {
         if (providers.For(id, needsWorkflow: false) is not { } d) return providers.NotFound(id);
         var (site, config, provider) = d;
 
-        var infoTask = client.GetAsync(site, DeploymentInfoPath);
+        // the site's deploymentInfo endpoint: its type's (Umbraco has one), or endpoints.deploymentInfo in sites.json.
+        var infoTask = client.GetEndpointAsync(site, SiteEndpoints.DeploymentInfo);
         var headTask = provider.GetHeadAsync(config, null, ct);
         await Task.WhenAll(infoTask, headTask);
 
@@ -124,7 +122,7 @@ public class DeployComponent : IPortalComponent
             canDeploy = !string.IsNullOrWhiteSpace(config.Workflow),
             running,
             runningError = info.IsSuccess ? null
-                : info.StatusCode == 404 ? "The site doesn't report its commit (no deployment/info endpoint)"
+                : info.StatusCode == 404 ? "The site doesn't report its commit (no deploymentInfo endpoint)"
                 : PortalResults.Title(info),
             head = head.Value,
             headError = head.IsSuccess ? null : head.Error,

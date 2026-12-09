@@ -49,17 +49,15 @@ export type Level = 'positive' | 'warning' | 'danger' | 'default';
 /** Up, down or unknown, for the status tag and the list's dot. */
 export function statusLevel(state: SiteState): { label: string; color: Level } {
   if (state.statusError) return { label: 'dashboard error', color: 'danger' };
-  const s = state.status?.status;
+  const s = state.status;
   if (!s) return { label: 'checking…', color: 'default' };
-  if (!s.ok) return { label: `down (${s.statusCode})`, color: 'danger' };
-  const level = s.body?.serverStatus ?? 'up';
-  return { label: level, color: level === 'Run' ? 'positive' : 'warning' };
+  const label = s.label || s.state;
+  return { label, color: s.state === 'up' ? 'positive' : s.state === 'degraded' ? 'warning' : 'danger' };
 }
 
 /** "17.8.2" from "17.8.2+6081291". */
 export function shortVersion(state: SiteState) {
-  const info = state.status?.information;
-  return info?.ok && info.body.version ? info.body.version.split('+')[0] : undefined;
+  return state.status?.version ? state.status.version.split('+')[0] : undefined;
 }
 
 /**

@@ -167,6 +167,17 @@
       "iis": {
         "site": "DeployTest-live"
       }
+    },
+    {
+      "id": "portal-self",
+      "name": "This portal (plain web site)",
+      "group": "Other sites",
+      "url": "http://localhost:5080",
+      "type": "http",
+      "links": [
+        { "label": "Sites API", "url": "http://localhost:5080/api/sites" }
+      ],
+      "features": []
     }
   ]
 }

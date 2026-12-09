@@ -3,7 +3,7 @@ import type { SiteState } from '../site-state.js';
 
 /**
  * Extensions, Umbraco-style: everything the portal can show is described by a manifest, and
- * the host (the site card, for now) asks the registry what's there instead of knowing the list.
+ * the host (the site card, the Info view) asks the registry what's there instead of knowing the list.
  *
  * Today the built-ins register from extensions/manifests.ts. Manifests are plain objects on
  * purpose, so a later step can load more from the server (a JSON list with a module URL each)
@@ -29,6 +29,14 @@ export interface SiteViewContext {
   fresh: boolean;
 }
 
+/** Which sites an extension is for. Every condition given must match. */
+export interface SiteConditions {
+  /** only for sites that list this feature in sites.json */
+  feature?: string;
+  /** only for sites of this type (or one of these types): "umbraco", "http", ... */
+  siteType?: string | string[];
+}
+
 /** A tab on the open site. */
 export interface ManifestSiteView extends ManifestBase {
   type: 'siteView';
@@ -43,13 +51,28 @@ export interface ManifestSiteView extends ManifestBase {
     /** the view lays out its own uui-boxes; otherwise it goes in one box headed with the label */
     ownBox?: boolean;
   };
-  conditions?: {
-    /** only for sites that list this feature in sites.json */
-    feature?: string;
-  };
+  conditions?: SiteConditions;
 }
 
-export type Manifest = ManifestSiteView;
+/**
+ * A box in the Info view, after the site's own. The element gets the same context as a site view
+ * (site, state, allSites, fresh) and fills one uui-box headed with the label.
+ */
+export interface ManifestInfoSection extends ManifestBase {
+  type: 'infoSection';
+  element: () => Promise<unknown>;
+  elementName: string;
+  meta: {
+    label: string;
+    /** the box runs the full width of the view */
+    wide?: boolean;
+  };
+  conditions?: SiteConditions;
+}
+
+export type Manifest = ManifestSiteView | ManifestInfoSection;
+/** the manifests that put an element on the page */
+export type ManifestWithElement = ManifestSiteView | ManifestInfoSection;
 type ManifestOf<T extends Manifest['type']> = Extract<Manifest, { type: T }>;
 
 /** Fires `change` when manifests are added or removed. */
@@ -84,14 +107,19 @@ class ExtensionRegistry extends EventTarget {
 
 export const extensions = new ExtensionRegistry();
 
-/** Does this view apply to this site? */
-export function siteViewApplies(view: ManifestSiteView, site: Site) {
-  const feature = view.conditions?.feature;
-  return !feature || site.features.includes(feature);
+/** Does this extension apply to this site? */
+export function appliesTo(manifest: { conditions?: SiteConditions }, site: Site) {
+  const { feature, siteType } = manifest.conditions ?? {};
+  if (feature && !site.features.includes(feature)) return false;
+  if (siteType) {
+    const types = (Array.isArray(siteType) ? siteType : [siteType]).map((t) => t.toLowerCase());
+    if (!types.includes(site.type.toLowerCase())) return false;
+  }
+  return true;
 }
 
 /** A manifest as a component ships it: JSON, with `js` (relative to the file) for the module. */
-type ManifestJson = Omit<ManifestSiteView, 'element'> & { js: string };
+type ManifestJson = Omit<ManifestWithElement, 'element'> & { js: string };
 
 interface ManifestFile {
   name?: string;
@@ -161,7 +189,7 @@ export async function loadServerExtensions() {
         extensions.registerMany(
           file.extensions.map(({ js, ...m }) => {
             const module = new URL(js, base);
-            return { ...m, element: () => importFresh(module) };
+            return { ...m, element: () => importFresh(module) } as Manifest;
           }),
         );
       } catch (e) {
@@ -173,8 +201,8 @@ export async function loadServerExtensions() {
 
 const loaded = new Map<string, Promise<void>>();
 
-/** Loads a view's module once, and waits until its element is defined. */
-export function loadElement(view: ManifestSiteView) {
+/** Loads an extension's module once, and waits until its element is defined. */
+export function loadElement(view: ManifestWithElement) {
   let done = loaded.get(view.alias);
   if (!done) {
     done = view.element().then(() => customElements.whenDefined(view.elementName)).then(() => undefined);

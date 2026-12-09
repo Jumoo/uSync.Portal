@@ -162,13 +162,13 @@ public class GitHubDeployProvider : IDeployProvider
                 var message = TryMessage(content) ?? response.ReasonPhrase ?? "GitHub error";
                 if (token is null)
                     message += " (no GitHub credentials configured)";
-                return new SiteResponse((int)response.StatusCode, UmbracoSiteClient.JsonError($"GitHub: {message}"));
+                return new SiteResponse((int)response.StatusCode, SiteClient.JsonError($"GitHub: {message}"));
             }
             return new SiteResponse((int)response.StatusCode, content);
         }
         catch (HttpRequestException ex)
         {
-            return new SiteResponse(502, UmbracoSiteClient.JsonError($"GitHub unreachable: {ex.Message}"));
+            return new SiteResponse(502, SiteClient.JsonError($"GitHub unreachable: {ex.Message}"));
         }
     }
 

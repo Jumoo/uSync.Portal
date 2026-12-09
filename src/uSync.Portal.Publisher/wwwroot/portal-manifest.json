@@ -12,7 +12,7 @@
       "js": "publisher-panel.js",
       "elementName": "uds-publisher-panel",
       "meta": { "label": "Publisher", "icon": "icon-truck", "ownBox": true },
-      "conditions": { "feature": "publisher" }
+      "conditions": { "feature": "publisher", "siteType": "umbraco" }
     }
   ]
 }

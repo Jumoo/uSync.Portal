@@ -2,8 +2,8 @@ import { LitElement, css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 
-import type { Site } from '../api.js';
-import { extensions, loadElement, siteViewApplies, type ManifestSiteView } from '../extensions/registry.js';
+import { safeHref, type Site } from '../api.js';
+import { appliesTo, extensions, loadElement, type ManifestSiteView } from '../extensions/registry.js';
 import { shortVersion, siteStates, statusLevel, syncLevel, type SiteState } from '../site-state.js';
 
 // the tab stays put when you open another site, if that site has it too.
@@ -59,7 +59,7 @@ export class SiteCardElement extends LitElement {
 
   /** the views this site has, in tab order */
   get #views() {
-    return extensions.byType('siteView').filter((v) => siteViewApplies(v, this.site));
+    return extensions.byType('siteView').filter((v) => appliesTo(v, this.site));
   }
 
   willUpdate(changed: Map<string, unknown>) {
@@ -122,7 +122,7 @@ export class SiteCardElement extends LitElement {
           </div>
           <div class="links">
             <a href=${this.site.url} target="_blank" rel="noopener">${this.site.url}</a>
-            <a href=${this.site.backofficeUrl ?? `${this.site.url.replace(/\/$/, '')}/umbraco`} target="_blank" rel="noopener">Backoffice</a>
+            ${this.site.links.map((l) => html`<a href=${safeHref(l.url) ?? nothing} target="_blank" rel="noopener">${l.label}</a>`)}
           </div>
         </div>
         <uui-tab-group class="views" aria-label="Site views">

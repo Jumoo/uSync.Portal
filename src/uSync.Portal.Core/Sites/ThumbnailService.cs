@@ -1,9 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
-namespace uSync.Portal.Umbraco;
-
-using uSync.Portal.Sites;
+namespace uSync.Portal.Sites;
 
 /// <summary>
 ///  A screenshot of each site's home page, taken by a headless Edge or Chrome on the dashboard's
