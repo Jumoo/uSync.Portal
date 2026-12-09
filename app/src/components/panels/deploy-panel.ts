@@ -207,7 +207,7 @@ export class DeployPanelElement extends LitElement {
           ${r?.commit
             ? html`<code>${shortSha(r.commit)}</code>
                 ${r.source === 'deploy'
-                  ? html`<span class="muted">deployed ${when(r.deployedAt)} from ${r.branch}
+                  ? html`<span class="muted">${r.deployedAt ? html`deployed ${when(r.deployedAt)}` : html`built ${when(r.builtAt)}`} from ${r.branch}
                       ${r.runUrl ? html`· <a href=${safeHref(r.runUrl) ?? '#'} target="_blank" rel="noopener">run #${r.runNumber}</a>` : nothing}
                       ${r.actor ? html`· ${r.actor}` : nothing}</span>`
                   : html`<span class="muted">local build (${r.environment})</span>`}`

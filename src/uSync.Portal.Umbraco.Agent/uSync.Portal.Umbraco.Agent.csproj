@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Installed in an Umbraco site (not the portal): the Management API endpoint the portal reads
+    the running commit from. No code to write in the site; on GitHub Actions or Azure Pipelines
+    the build stamps itself (uSync.Portal.Agent's build file, which flows on to the site).
+  -->
+  <PropertyGroup>
+    <Description>uSync.Portal agent for Umbraco sites: install it in a site the portal manages, and the portal can see which commit the site runs. Adds GET /umbraco/management/api/v1/deployment/info.</Description>
+    <PackageTags>uSync;Umbraco;umbraco-marketplace;portal;deploy;agent</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- PrivateAssets none: the agent's build file must reach the site that references this package. -->
+    <ProjectReference Include="../uSync.Portal.Agent/uSync.Portal.Agent.csproj" PrivateAssets="none" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the lowest Umbraco this works with; a site's own (newer) version wins. -->
+    <PackageReference Include="Umbraco.Cms.Api.Management" Version="17.0.0" />
+  </ItemGroup>
+</Project>

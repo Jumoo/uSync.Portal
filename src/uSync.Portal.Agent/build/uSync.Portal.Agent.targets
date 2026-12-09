@@ -1,0 +1,77 @@
+<Project>
+  <!--
+    uSync.Portal.Agent: stamps what is being built (commit, branch, CI run) into the site's
+    assembly as [AssemblyMetadata("uSyncPortal:<name>", "<value>")], so the site can tell the
+    portal what it runs with no step in the pipeline.
+
+    The commit is the one actually built: SourceRevisionId, which the .NET SDK reads from the
+    git checkout. The CI's own commit variable is only a fallback for a build with no .git
+    folder, because it is the commit the run started on, which isn't what was built when a
+    workflow checks out another ref.
+
+    The rest (branch, run, actor) comes from GitHub Actions' and Azure Pipelines' predefined
+    environment variables. On any other CI, pass the values yourself, e.g.
+      dotnet publish -p:USyncPortalCommit=$SHA -p:USyncPortalBranch=main -p:USyncPortalRunUrl=...
+
+    Only CI builds (or one given -p:USyncPortalCommit) are stamped, so a local build doesn't
+    rebuild every time and still reports itself as a local build.
+    Set <USyncPortalStampBuild>false</USyncPortalStampBuild> to turn it off.
+  -->
+
+  <!-- GitHub Actions -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <_USyncPortalCi>true</_USyncPortalCi>
+    <_USyncPortalCiCommit>$(GITHUB_SHA)</_USyncPortalCiCommit>
+    <USyncPortalProvider Condition="'$(USyncPortalProvider)' == ''">GitHub</USyncPortalProvider>
+    <!-- a pull request's ref_name is "<n>/merge"; its head branch is the useful one -->
+    <USyncPortalBranch Condition="'$(USyncPortalBranch)' == '' and '$(GITHUB_HEAD_REF)' != ''">$(GITHUB_HEAD_REF)</USyncPortalBranch>
+    <USyncPortalBranch Condition="'$(USyncPortalBranch)' == ''">$(GITHUB_REF_NAME)</USyncPortalBranch>
+    <USyncPortalRunId Condition="'$(USyncPortalRunId)' == ''">$(GITHUB_RUN_ID)</USyncPortalRunId>
+    <USyncPortalRunNumber Condition="'$(USyncPortalRunNumber)' == ''">$(GITHUB_RUN_NUMBER)</USyncPortalRunNumber>
+    <USyncPortalRunUrl Condition="'$(USyncPortalRunUrl)' == '' and '$(GITHUB_RUN_ID)' != ''">$(GITHUB_SERVER_URL)/$(GITHUB_REPOSITORY)/actions/runs/$(GITHUB_RUN_ID)</USyncPortalRunUrl>
+    <USyncPortalActor Condition="'$(USyncPortalActor)' == ''">$(GITHUB_ACTOR)</USyncPortalActor>
+  </PropertyGroup>
+
+  <!-- Azure Pipelines -->
+  <PropertyGroup Condition="'$(TF_BUILD)' == 'true'">
+    <_USyncPortalCi>true</_USyncPortalCi>
+    <_USyncPortalCiCommit>$(BUILD_SOURCEVERSION)</_USyncPortalCiCommit>
+    <USyncPortalProvider Condition="'$(USyncPortalProvider)' == ''">AzureDevOps</USyncPortalProvider>
+    <!-- BUILD_SOURCEBRANCHNAME is only the last segment (release/live gives "live"), so trim the full ref -->
+    <USyncPortalBranch Condition="'$(USyncPortalBranch)' == '' and '$(SYSTEM_PULLREQUEST_SOURCEBRANCH)' != ''">$(SYSTEM_PULLREQUEST_SOURCEBRANCH.Replace('refs/heads/', ''))</USyncPortalBranch>
+    <USyncPortalBranch Condition="'$(USyncPortalBranch)' == ''">$(BUILD_SOURCEBRANCH.Replace('refs/heads/', ''))</USyncPortalBranch>
+    <USyncPortalRunId Condition="'$(USyncPortalRunId)' == ''">$(BUILD_BUILDID)</USyncPortalRunId>
+    <USyncPortalRunNumber Condition="'$(USyncPortalRunNumber)' == ''">$(BUILD_BUILDNUMBER)</USyncPortalRunNumber>
+    <!-- the project id rather than its name: a name can have spaces, and MSBuild can't URL-encode -->
+    <USyncPortalRunUrl Condition="'$(USyncPortalRunUrl)' == '' and '$(BUILD_BUILDID)' != ''">$(SYSTEM_COLLECTIONURI)$(SYSTEM_TEAMPROJECTID)/_build/results?buildId=$(BUILD_BUILDID)</USyncPortalRunUrl>
+    <USyncPortalActor Condition="'$(USyncPortalActor)' == ''">$(BUILD_REQUESTEDFOR)</USyncPortalActor>
+  </PropertyGroup>
+
+  <!-- InitializeSourceControlInformation is where the SDK sets SourceRevisionId from git. -->
+  <Target Name="USyncPortalStampBuild"
+          BeforeTargets="GetAssemblyAttributes"
+          DependsOnTargets="InitializeSourceControlInformation"
+          Condition="'$(USyncPortalStampBuild)' != 'false' and '$(GenerateAssemblyInfo)' != 'false' and ('$(_USyncPortalCi)' == 'true' or '$(USyncPortalCommit)' != '')">
+    <PropertyGroup>
+      <!-- given -p:USyncPortalCommit wins, then what git says was built, then the CI's variable -->
+      <_USyncPortalCommit>$(USyncPortalCommit)</_USyncPortalCommit>
+      <_USyncPortalCommit Condition="'$(_USyncPortalCommit)' == ''">$(SourceRevisionId)</_USyncPortalCommit>
+      <_USyncPortalCommit Condition="'$(_USyncPortalCommit)' == ''">$(_USyncPortalCiCommit)</_USyncPortalCommit>
+      <USyncPortalBuiltAt Condition="'$(USyncPortalBuiltAt)' == ''">$([System.DateTime]::UtcNow.ToString('o'))</USyncPortalBuiltAt>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_USyncPortalCommit)' != ''">
+      <_USyncPortalStamp Include="provider" Value="$(USyncPortalProvider)" />
+      <_USyncPortalStamp Include="commit" Value="$(_USyncPortalCommit)" />
+      <_USyncPortalStamp Include="branch" Value="$(USyncPortalBranch)" />
+      <_USyncPortalStamp Include="runId" Value="$(USyncPortalRunId)" />
+      <_USyncPortalStamp Include="runNumber" Value="$(USyncPortalRunNumber)" />
+      <_USyncPortalStamp Include="runUrl" Value="$(USyncPortalRunUrl)" />
+      <_USyncPortalStamp Include="actor" Value="$(USyncPortalActor)" />
+      <_USyncPortalStamp Include="builtAt" Value="$(USyncPortalBuiltAt)" />
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'%(_USyncPortalStamp.Value)' != ''">
+        <_Parameter1>uSyncPortal:%(_USyncPortalStamp.Identity)</_Parameter1>
+        <_Parameter2>%(_USyncPortalStamp.Value)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+</Project>

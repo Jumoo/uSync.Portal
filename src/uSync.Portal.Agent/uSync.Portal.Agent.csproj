@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The site-side agent, for any ASP.NET Core site the portal manages: what the site is running
+    (commit, branch, CI run), read from the build stamp or deploy-info.json. Host-agnostic: the
+    endpoint that serves it comes from a host package (uSync.Portal.Umbraco.Agent for Umbraco).
+  -->
+  <PropertyGroup>
+    <Description>uSync.Portal agent core: stamps the CI build (commit, branch, run) into the site at build time and reads it back, so the portal can tell what a site is running. Use a host package such as uSync.Portal.Umbraco.Agent.</Description>
+    <PackageTags>uSync;portal;deploy;agent</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="uSync.Portal.Agent.Tests" />
+  </ItemGroup>
+  <!--
+    One build file, packed to build/ (a site that references this package) and buildTransitive/
+    (a site that gets it through uSync.Portal.Umbraco.Agent).
+  -->
+  <ItemGroup>
+    <None Update="build/uSync.Portal.Agent.targets" Pack="true" PackagePath="build/uSync.Portal.Agent.targets;buildTransitive/uSync.Portal.Agent.targets" />
+  </ItemGroup>
+</Project>

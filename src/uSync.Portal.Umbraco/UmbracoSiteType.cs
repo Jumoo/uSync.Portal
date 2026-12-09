@@ -27,7 +27,7 @@ public static class UmbracoSiteType
         },
         Endpoints = new Dictionary<string, string>
         {
-            // what the deploy test site adds to report the commit it runs.
+            // added by the uSync.Portal.Umbraco.Agent package, installed in the site.
             [SiteEndpoints.DeploymentInfo] = $"{ManagementApi}/deployment/info",
         },
         Links = site =>
