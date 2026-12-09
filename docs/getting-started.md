@@ -9,11 +9,15 @@ Create a portal, add one Umbraco site to it, and run it on your machine.
 
 ## 1. Install the template
 
+The packages are on [nuget.org](https://www.nuget.org/packages/uSync.Portal). With no stable release yet, this installs the latest pre-release:
+
 ```powershell
 dotnet new install uSync.Portal.Templates
 ```
 
-Until the packages are on nuget.org, add the Jumoo nightly feed first:
+The [releases page](https://github.com/Jumoo/uSync.Portal/releases) lists what's in each one. The project the template creates references the same version of `uSync.Portal`.
+
+To try a build from `main` before it's released, add the Jumoo nightly feed and install from it:
 
 ```powershell
 dotnet nuget add source https://nightly.jumoo.uk/index.json -n "Jumoo Nightly"

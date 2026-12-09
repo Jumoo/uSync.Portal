@@ -16,6 +16,8 @@
     <PackageProjectUrl>https://github.com/Jumoo/uSync.Portal</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Jumoo/uSync.Portal</RepositoryUrl>
     <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
 
     <TargetFramework>net10.0</TargetFramework>
     <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -47,4 +49,9 @@
       <TfmSpecificPackageFile Include="%(_TemplateConfig.StampedPath)" PackagePath="content/%(_TemplateConfig.RecursiveDir)" />
     </ItemGroup>
   </Target>
+  <!-- the same readme and badge as the other uSync.Portal packages (build/nuget) -->
+  <ItemGroup>
+    <None Include="../build/nuget/README.md" Pack="true" PackagePath="\" />
+    <None Include="../build/nuget/icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
 </Project>

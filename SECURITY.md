@@ -2,7 +2,12 @@
 
 ## Supported versions
 
-uSync.Portal is experimental and has no release yet. Until it does, security fixes go into the `main` branch and the next nightly build. Once releases start, this file will say which versions get fixes.
+uSync.Portal is in alpha. Security fixes go into the latest release only, so upgrade to get them.
+
+| Version | Gets security fixes |
+| --- | --- |
+| Latest 0.x pre-release | Yes |
+| Older 0.x pre-releases | No |
 
 ## Reporting a vulnerability
 
