@@ -1,0 +1,35 @@
+name: Bug report
+description: Something in the portal doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Include any error from the portal's log.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Portal version
+      placeholder: 0.1.0-prerelease.12
+    validations:
+      required: true
+  - type: input
+    id: hosting
+    attributes:
+      label: How the portal is hosted
+      placeholder: IIS, App Service, a container, dotnet run...
+  - type: input
+    id: sites
+    attributes:
+      label: The site involved
+      description: Its type (umbraco, http) and, for Umbraco, its version and the uSync version if it matters.
+      placeholder: Umbraco 17.2, uSync 17.1
+  - type: textarea
+    id: config
+    attributes:
+      label: Settings
+      description: The site's entry in sites.json and any settings that matter. Leave out secrets, tokens and client ids you'd rather not share.
+      render: json
