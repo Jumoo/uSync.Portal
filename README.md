@@ -1,6 +1,6 @@
 # uSync Portal
 
-A small dashboard for several Umbraco v17+ sites, listed in one config file. It shows each site's health and calls its Management API: rebuild indexes and caches, run health checks, read logs, run uSync reports, imports and exports, push and pull with uSync.Complete Publisher, and trigger deploys (GitHub Actions or Azure DevOps). Per-site API secrets stay on the server.
+A small dashboard for several sites, listed in one config file. It's built for Umbraco v17+ sites, but any web site can be listed too (see [Site types](#site-types)). It shows each site's health and, for Umbraco, calls its Management API: rebuild indexes and caches, run health checks, read logs, run uSync reports, imports and exports, push and pull with uSync.Complete Publisher, and trigger deploys (GitHub Actions or Azure DevOps). Per-site API secrets stay on the server.
 
 It's one ASP.NET Core (.NET 10) app with a TypeScript, Lit and UUI front end. Experimental, dev only.
 
@@ -63,6 +63,37 @@ The packages aren't on nuget.org yet. Use the Jumoo nightly feed or a local pack
    - **Sign-in:** see [Sign-in](#sign-in) below.
    - **GitHub deploys:** `Deploy:GitHub:Token` (Actions read/write, plus Contents read/write for Promote), or a GitHub App: `Deploy:GitHub:AppId`, `InstallationId`, `PrivateKey`.
    - **Azure DevOps deploys:** `Deploy:AzureDevOps:Token` (Code read/write, Build read/execute) and `Deploy:AzureDevOps:Organization`.
+
+### Site types
+
+Each site in `sites.json` has a `type`. It decides how the portal signs in to the site, which paths it may call there, how its status is read and which views it gets. Leave it out and the site is `umbraco`, so files written before types existed still work.
+
+- **`umbraco`** signs in as the site's API User (`clientId`, `secretRef`), may only call `/umbraco/` paths, and reads its status from the Management API. It gets the Logs, Checks, Indexes and Cache views, the Umbraco box in Info, and the Backoffice link.
+- **`http`** is any other web site: an ASP.NET app, a static site, anything with a url. Its status is a plain request for its url, or for its `status` endpoint if it has one. It gets Info (thumbnail, status, version, facts), Deploy and IIS.
+
+```json
+{
+  "id": "shop",
+  "name": "Shop",
+  "url": "https://shop.example",
+  "type": "http",
+  "endpoints": { "status": "/health", "version": "/version", "deploymentInfo": "/deployment-info" },
+  "credentials": { "type": "header", "headerName": "X-Api-Key" },
+  "secretRef": "SiteSecrets:shop",
+  "links": [ { "label": "App Insights", "url": "https://portal.azure.com/..." } ],
+  "features": ["deploy", "iis"],
+  "deploy": { "type": "github", "repo": "acme/shop", "workflow": "deploy.yml" }
+}
+```
+
+- **`endpoints`** are paths on the site, by name. Only these paths, and the type's own prefixes, can be called on it.
+  - `status`: an ASP.NET Core health check works, and its `Healthy`, `Degraded` or `Unhealthy` is read.
+  - `version`: JSON with a `version` property, or plain text.
+  - `deploymentInfo`: JSON with the running `commit` (and `branch`, `source`), for the Deploy view.
+- **`credentials`** says how to sign in: `none` (the default for `http`), `bearer` (the secret as a bearer token), `header` (the secret in `headerName`), or `clientCredentials` (an OAuth token from `tokenPath`, which is always on the site itself). The secret is the one under `secretRef`.
+- **`links`** adds links to the site's header.
+
+A component package can add a site type with `services.AddSiteType(new SiteType { ... })`, its status with an `ISiteStatusProvider`, and facts in every site's Info view with an `ISiteStatusContributor`. Its views pick their sites with `"conditions": { "siteType": "my-type" }` in its client manifest, and it can add boxes to the Info view with `infoSection` extensions.
 
 ### Settings schemas
 

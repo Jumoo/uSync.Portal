@@ -9,7 +9,7 @@
       "js": "usync-panel.js",
       "elementName": "uds-usync-panel",
       "meta": { "label": "uSync", "icon": "sync", "ownBox": true },
-      "conditions": { "feature": "usync" }
+      "conditions": { "feature": "usync", "siteType": "umbraco" }
     }
   ]
 }

@@ -10,10 +10,10 @@ namespace uSync.Portal.Endpoints;
 ///  What most site endpoints need, injected as one parameter: the site list, the client that
 ///  calls sites, and <see cref="Forward"/>, which does the checks and the audit line.
 /// </summary>
-public class SiteActions(SiteRegistry registry, UmbracoSiteClient client, ILogger<SiteActions> logger, IHttpContextAccessor http)
+public class SiteActions(SiteRegistry registry, SiteClient client, ILogger<SiteActions> logger, IHttpContextAccessor http)
 {
     public SiteRegistry Registry { get; } = registry;
-    public UmbracoSiteClient Client { get; } = client;
+    public SiteClient Client { get; } = client;
 
     /// <summary>
     ///  Calls one fixed endpoint on a site, if the site exists and has <paramref name="feature"/>.
@@ -26,11 +26,21 @@ public class SiteActions(SiteRegistry registry, UmbracoSiteClient client, ILogge
 
         if (auditAction is not null) Audit(site, auditAction);
 
-        var result = await call(site);
+        SiteResponse result;
+        try
+        {
+            result = await call(site);
+        }
+        catch (ArgumentException)
+        {
+            // the component asked for a path this site's type doesn't allow: a feature listed on
+            // a site of the wrong type (uSync on a plain web site).
+            return Results.BadRequest(new { title = $"'{feature}' isn't available on a {site.Type} site" });
+        }
 
         // a long job answers 202 with its status url in Location; hand back a path the browser
         // can poll through the component's own status endpoint.
-        if (result.Location is not null && PortalResults.ToSitePath(site, result.Location) is { } statusPath)
+        if (result.Location is not null && PortalResults.ToSitePath(site, result.Location, Client.Types) is { } statusPath)
         {
             var node = PortalResults.TryParse(result.Body) as JsonObject ?? new JsonObject();
             node["dashboardStatusPath"] = statusPath;

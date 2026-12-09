@@ -1,8 +1,5 @@
-import { LitElement, html, nothing } from 'lit';
-
-import { api, describeError, sleep, type Site } from '../../api.js';
-import { confirmAction, notify } from '../../ui.js';
-import { panelStyles } from '../shared-styles.js';
+// Lit and the portal helpers come from the portal itself (see app/src/sdk.ts), never bundled here.
+import { api, confirmAction, describeError, html, LitElement, nothing, notify, panelStyles, sleep, type Site } from '@usync/portal';
 
 export class CachePanelElement extends LitElement {
   static properties = {

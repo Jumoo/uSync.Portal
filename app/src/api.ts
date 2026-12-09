@@ -96,7 +96,12 @@ export interface Site {
   name: string;
   group?: string;
   url: string;
-  backofficeUrl?: string;
+  /** the site type from sites.json: "umbraco", "http", or one a component adds */
+  type: string;
+  /** the site type's name for people, e.g. "Umbraco" */
+  typeName: string;
+  /** links for the header besides the url: the type's (Umbraco: Backoffice) and the site's own */
+  links: { label: string; url: string }[];
   features: string[];
   deploy?: DeployInfo | null;
 }
@@ -134,6 +139,8 @@ export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve
 
 export const has = (site: Site, feature: string) => site.features.includes(feature);
 
+export const isType = (site: Site, type: string) => site.type.toLowerCase() === type.toLowerCase();
+
 // --- response shapes we read ----------------------------------------------------
 
 export interface PartResult<T> {
@@ -142,16 +149,21 @@ export interface PartResult<T> {
   body: T;
 }
 
+/** GET sites/{id}/status: the same shape for every site type. */
 export interface SiteStatus {
-  status: PartResult<{ serverStatus?: string }>;
-  information: PartResult<{ version?: string; runtimeMode?: string }>;
-  usyncStartup: PartResult<UsyncStartup> | null;
+  state: 'up' | 'degraded' | 'down';
+  /** a word for the status tag: "Run", "Healthy", "down (503)" */
+  label?: string | null;
+  /** as the site reports it, e.g. 17.8.2+6081291 */
+  version?: string | null;
+  error?: string | null;
+  responseMs?: number | null;
+  /** more for the Info view, from the site type and other components */
+  facts: StatusFact[];
 }
 
-export interface UsyncStartup {
-  state: string;
-  completedUtc?: string | null;
-  itemsProcessed: number;
-  changes: number;
-  errors: number;
+export interface StatusFact {
+  label: string;
+  value: string;
+  color?: 'positive' | 'warning' | 'danger';
 }

@@ -1,41 +1,31 @@
 using uSync.Portal.Components;
 using uSync.Portal.Endpoints;
 using uSync.Portal.Sites;
+using uSync.Portal.Sites.Status;
 
 namespace uSync.Portal.Umbraco;
 
 /// <summary>
-///  What any Umbraco site can tell the portal through the Management API: status, details,
-///  a home page thumbnail, Examine indexes, the published cache, health checks and logs.
+///  The Umbraco site type, and what any Umbraco site can tell the portal through the Management
+///  API: status, details, Examine indexes, the published cache, health checks and logs.
 ///  Each endpoint maps to one fixed site call; there is deliberately no pass-through proxy.
 /// </summary>
 public class UmbracoComponent : IPortalComponent
 {
-    private const string Mgmt = "/umbraco/management/api/v1";
-    private const string USync = "/umbraco/usync/api/v1";
+    private const string Mgmt = UmbracoSiteType.ManagementApi;
 
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
-        => services.AddSingleton<ThumbnailService>();
+    {
+        services.AddSiteType(UmbracoSiteType.Definition);
+        services.AddSingleton<ISiteStatusProvider, UmbracoStatusProvider>();
+        services.AddPortalClientManifest<UmbracoComponent>();
+    }
 
     public void MapEndpoints(PortalEndpoints endpoints)
     {
         var sites = endpoints.Sites;
 
-        sites.MapGet("{id}/status", SiteStatus);
         sites.MapGet("{id}/details", SiteDetails);
-
-        // a picture of the home page; ?fresh=true skips the 10 minute cache. 204 when
-        // Thumbnails:Enabled is false, so the Info view leaves the picture out.
-        sites.MapGet("{id}/thumbnail", async (string id, bool? fresh, SiteRegistry registry, ThumbnailService thumbnails, HttpContext http) =>
-        {
-            if (registry.Get(id) is not { } site) return PortalResults.UnknownSite();
-            if (!thumbnails.Enabled) return Results.NoContent();
-            var png = await thumbnails.GetAsync(site, fresh == true, http.RequestAborted);
-            http.Response.Headers.CacheControl = "no-store";
-            return png is null
-                ? Results.NotFound(new { title = thumbnails.BrowserPath is null ? "No Edge or Chrome on the portal's machine" : "The screenshot failed" })
-                : Results.File(png, "image/png");
-        });
 
         sites.MapGet("{id}/indexes", (SiteActions c, string id)
             => c.Forward(id, "indexes", s => c.Client.GetAsync(s, $"{Mgmt}/indexer?skip=0&take=100")));
@@ -70,26 +60,6 @@ public class UmbracoComponent : IPortalComponent
             => c.Forward(id, "logs", s => c.Client.GetAsync(s, $"{Mgmt}/log-viewer/saved-search?skip=0&take=100")));
     }
 
-    private static async Task<IResult> SiteStatus(SiteActions c, string id)
-    {
-        if (c.Registry.Get(id) is not { } site) return PortalResults.UnknownSite();
-
-        var status = c.Client.GetAsync(site, $"{Mgmt}/server/status");
-        var info = c.Client.GetAsync(site, $"{Mgmt}/server/information");
-        var startup = site.Has("usync")
-            ? c.Client.GetAsync(site, $"{USync}/StartupStatus")
-            : Task.FromResult<SiteResponse>(null!);
-
-        await Task.WhenAll(status, info, startup);
-
-        return Results.Json(new
-        {
-            status = PortalResults.Part(status.Result),
-            information = PortalResults.Part(info.Result),
-            usyncStartup = startup.Result is null ? null : PortalResults.Part(startup.Result),
-        });
-    }
-
     /// <summary>
     ///  Everything else the Info view shows, read-only: the backoffice's system information,
     ///  languages, installed packages, the last day's log counts, models builder and webhooks.
@@ -97,7 +67,7 @@ public class UmbracoComponent : IPortalComponent
     /// </summary>
     private static async Task<IResult> SiteDetails(SiteActions c, string id)
     {
-        if (c.Registry.Get(id) is not { } site) return PortalResults.UnknownSite();
+        if (c.Registry.Get(id) is not { } site || !site.Is(UmbracoSiteType.Type)) return PortalResults.UnknownSite();
 
         var since = Uri.EscapeDataString(DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-ddTHH:mm:ss"));
         var calls = new Dictionary<string, Task<SiteResponse>>

@@ -7,6 +7,7 @@ using uSync.Portal.Components;
 using uSync.Portal.Endpoints;
 using uSync.Portal.Hosting;
 using uSync.Portal.Sites;
+using uSync.Portal.Sites.Status;
 
 // in the framework's namespaces, so a site's Program.cs needs no usings.
 namespace Microsoft.AspNetCore.Builder;
@@ -49,11 +50,17 @@ public static class PortalHostExtensions
 
         builder.Services.AddHttpContextAccessor();
         // no redirects: a 307 from a site's token endpoint would resend the client secret wherever it points.
-        builder.Services.AddHttpClient(UmbracoSiteClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30))
+        builder.Services.AddHttpClient(SiteClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         builder.Services.AddSingleton<SiteRegistry>();
-        builder.Services.AddSingleton<UmbracoSiteClient>();
+        builder.Services.AddSingleton<SiteTypes>();
+        builder.Services.AddSingleton<SiteClient>();
         builder.Services.AddScoped<SiteActions>();
+
+        // status for every site type: a type's own provider, or a plain request for its url.
+        builder.Services.AddSingleton<HttpStatusProvider>();
+        builder.Services.AddSingleton<SiteStatusService>();
+        builder.Services.AddSingleton<ThumbnailService>();
 
         builder.AddPortalAuth();
 
@@ -105,11 +112,14 @@ public static class PortalHostExtensions
         app.MapPortalBrand();
 
         var sites = app.MapGroup("/api/sites").RequireAuthorization(PortalAuth.AdminPolicy);
-        sites.MapGet("", (SiteRegistry registry) => Results.Json(registry.All.Select(s => new
+        sites.MapGet("", (SiteRegistry registry, SiteTypes types) => Results.Json(registry.All.Select(s => new
         {
-            s.Id, s.Name, s.Group, s.Url, s.BackofficeUrl, s.Features,
+            s.Id, s.Name, s.Group, s.Url, s.Type, s.Features,
+            typeName = types.For(s)?.DisplayName ?? s.Type,
+            links = types.Links(s).Select(l => new { l.Label, l.Url }),
             deploy = s.Deploy is null ? null : new { s.Deploy.Repo, s.Deploy.Workflow, s.Deploy.Ref, s.Deploy.PromoteFrom },
         })));
+        sites.MapSiteStatus();
 
         // the client manifests components registered; the front end loads each after sign-in.
         app.MapGet("/api/extensions", (IOptions<PortalClientManifests> manifests)
@@ -140,9 +150,15 @@ public static class PortalHostExtensions
         foreach (var warning in live.Current.Warnings)
             app.Logger.LogWarning("Sign-in settings: {warning}", warning);
 
+        var types = app.Services.GetRequiredService<SiteTypes>();
         foreach (var site in app.Services.GetRequiredService<SiteRegistry>().All)
+        {
             if (site.UrlProblem() is { } problem)
                 app.Logger.LogWarning("sites.json: {problem}", problem);
+            if (types.For(site) is null)
+                app.Logger.LogWarning("sites.json: site '{site}' has type '{type}', which no component adds (known: {types})",
+                    site.Id, site.Type, string.Join(", ", types.All.Select(t => t.Type)));
+        }
 
         if (app.Configuration.GetValue<bool>("FORWARDEDHEADERS_ENABLED") && !app.Environment.IsDevelopment())
             app.Logger.LogInformation("Forwarded headers are on and trusted from any address: make sure only the proxy can reach the portal.");

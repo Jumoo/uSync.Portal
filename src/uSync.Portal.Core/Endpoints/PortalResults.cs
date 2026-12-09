@@ -74,8 +74,16 @@ public static class PortalResults
     }
 
     /// <summary>
-    ///  A url the site handed back, as a path on that same site under /umbraco/, or null.
-    ///  Stops a site's answer from sending the portal anywhere else.
+    ///  A url the site handed back, as a path on that same site the portal may call (see
+    ///  <see cref="SiteTypes.IsAllowedPath"/>), or null. Stops a site's answer from sending the
+    ///  portal anywhere else.
+    /// </summary>
+    public static string? ToSitePath(SiteConfig site, string? url, SiteTypes types)
+        => ToSitePath(site, url) is { } path && types.IsAllowedPath(site, path) ? path : null;
+
+    /// <summary>
+    ///  A url the site handed back, as a plain path on that same site, or null. The caller holds
+    ///  it to the shape it expects.
     /// </summary>
     public static string? ToSitePath(SiteConfig site, string? url)
     {
@@ -86,6 +94,6 @@ public static class PortalResults
             return null;
 
         var path = absolute.PathAndQuery;
-        return path.StartsWith("/umbraco/", StringComparison.OrdinalIgnoreCase) ? path : null;
+        return SiteTypes.IsLocalPath(path) ? path : null;
     }
 }

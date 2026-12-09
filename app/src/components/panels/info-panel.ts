@@ -1,33 +1,25 @@
 import { LitElement, css, html, nothing } from 'lit';
+import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 
-import { api, describeError, shortSha, type PartResult, type Site, type UsyncStartup } from '../../api.js';
-import type { SiteState } from '../../site-state.js';
+import { shortSha, type Site } from '../../api.js';
+import { appliesTo, extensions, loadElement, type ManifestInfoSection } from '../../extensions/registry.js';
+import { statusLevel, type SiteState } from '../../site-state.js';
 import { panelStyles } from '../shared-styles.js';
-
-/** GET sites/{id}/details: each part is the site's own answer, and any can fail alone. */
-interface SiteDetails {
-  system: PartResult<{ items: { name: string; data: string }[] }>;
-  languages: PartResult<{ items: { isoCode: string; name: string; isDefault: boolean }[] }>;
-  packages: PartResult<{ name: string; version?: string }[]>;
-  logs: PartResult<{ information: number; debug: number; warning: number; error: number; fatal: number }>;
-  modelsBuilder: PartResult<{ mode: string; outOfDateModels: boolean; lastError?: string | null }>;
-  webhooks: PartResult<{ total: number }>;
-}
 
 // the server's screenshot is 1280x800; shown at 30%.
 const THUMB_WIDTH = 384;
 const THUMB_HEIGHT = 240;
 
 /**
- * The Info view: a live thumbnail of the home page, and what the site says about itself.
- * Status, version and commit come from the shared site state; the rest loads here.
+ * The Info view, for every site type: a live thumbnail of the home page, and the site's status,
+ * version, commit and facts from the shared site state. Components add boxes after these
+ * (infoSection extensions), such as Umbraco's server and packages.
  */
 export class InfoPanelElement extends LitElement {
   static properties = {
     site: { attribute: false },
     state: { attribute: false },
-    _details: { state: true },
-    _error: { state: true },
+    allSites: { attribute: false },
     _thumb: { state: true },
     fresh: { type: Boolean },
   };
@@ -47,16 +39,18 @@ export class InfoPanelElement extends LitElement {
 
   declare site: Site;
   declare state: SiteState;
-  declare _details?: SiteDetails;
-  declare _error?: string;
+  declare allSites: Site[];
+
+  #onExtensions = () => this.requestUpdate();
 
   connectedCallback() {
     super.connectedCallback();
-    this.#load();
+    extensions.addEventListener('change', this.#onExtensions);
     this.#loadThumbnail();
   }
 
   disconnectedCallback() {
+    extensions.removeEventListener('change', this.#onExtensions);
     if (typeof this._thumb === 'object') URL.revokeObjectURL(this._thumb.url);
     super.disconnectedCallback();
   }
@@ -75,12 +69,6 @@ export class InfoPanelElement extends LitElement {
     }
   }
 
-  async #load() {
-    const result = await api<SiteDetails>(`sites/${this.site.id}/details`);
-    if (result.ok) this._details = result.body;
-    else this._error = describeError(result);
-  }
-
   #thumbnail() {
     const t = this._thumb;
     return html`<a class="thumb" href=${this.site.url} target="_blank" rel="noopener" title="Open ${this.site.url}">
@@ -93,88 +81,49 @@ export class InfoPanelElement extends LitElement {
   }
 
   #site() {
-    const info = this.state?.status?.information;
-    const startup = this.state?.status?.usyncStartup;
+    const status = this.state?.status;
+    const level = statusLevel(this.state ?? { loading: true });
     const deploy = this.state?.deploy;
-    const system = this.#system();
-    const mb = this._details?.modelsBuilder;
 
     return html`<dl>
+      <dt>Type</dt>
+      <dd>${this.site.typeName}</dd>
+      <dt>Status</dt>
+      <dd>
+        <uui-tag look="secondary" color=${level.color}>${level.label}</uui-tag>
+        ${status?.responseMs != null ? html` <span class="muted">${status.responseMs} ms</span>` : nothing}
+        ${status?.error ? html`<div class="muted">${status.error}</div>` : nothing}
+      </dd>
       <dt>Version</dt>
-      <dd>${info?.ok ? info.body.version : '–'}</dd>
-      <dt>Runtime mode</dt>
-      <dd>${info?.ok ? info.body.runtimeMode : '–'}</dd>
+      <dd>${status?.version ?? '–'}</dd>
       ${deploy
         ? html`<dt>Commit</dt>
             <dd>${deploy.running?.commit
               ? `${shortSha(deploy.running.commit)} (${deploy.running.source === 'deploy' ? `deployed from ${deploy.running.branch}` : 'local build'})`
               : '–'}</dd>`
         : nothing}
-      ${startup
-        ? html`<dt>uSync startup</dt>
-            <dd>${startup.ok ? describeStartup(startup.body) : `error ${startup.statusCode}`}</dd>`
-        : nothing}
-      ${mb?.ok
-        ? html`<dt>Models builder</dt>
-            <dd>${mb.body.mode}${mb.body.outOfDateModels ? html` <uui-tag color="warning" look="secondary">out of date</uui-tag>` : nothing}
-              ${mb.body.lastError ? html` <uui-tag color="danger" look="secondary" title=${mb.body.lastError}>error</uui-tag>` : nothing}</dd>`
-        : nothing}
-      ${system.get('Debug Mode') ? html`<dt>Debug mode</dt><dd>${system.get('Debug Mode')}</dd>` : nothing}
+      ${(status?.facts ?? []).map(
+        (f) => html`<dt>${f.label}</dt>
+          <dd>${f.color ? html`<uui-tag look="secondary" color=${f.color}>${f.value}</uui-tag>` : f.value}</dd>`,
+      )}
     </dl>`;
   }
 
-  #system() {
-    const items = this._details?.system?.ok ? this._details.system.body.items : [];
-    return new Map(items.map((i) => [i.name, i.data]));
+  /** the boxes components add for this site */
+  get #sections() {
+    return extensions.byType('infoSection').filter((s) => appliesTo(s, this.site));
   }
 
-  #server() {
-    const d = this._details;
-    if (!d) return this._error ? html`<p class="error">${this._error}</p>` : html`<uui-loader-bar></uui-loader-bar>`;
-    const system = this.#system();
-    const row = (label: string, key: string) => (system.get(key) ? html`<dt>${label}</dt><dd>${system.get(key)}</dd>` : nothing);
-
-    return html`<dl>
-      ${row('Server OS', 'Server OS')}
-      ${row('Framework', 'Server Framework')}
-      ${row('Web server', 'Current Webserver')}
-      ${row('Database', 'Database Provider')}
-      ${row('Server role', 'Current Server Role')}
-      ${row('Culture', 'Current Culture')}
-      ${d.system && !d.system.ok ? html`<dt>System</dt><dd class="muted">not available (${d.system.statusCode})</dd>` : nothing}
-    </dl>`;
-  }
-
-  #content() {
-    const d = this._details;
-    if (!d) return nothing;
-    const languages = d.languages?.ok ? d.languages.body.items : undefined;
-    // the backoffice itself is in the manifest list too; it's the version above.
-    const packages = d.packages?.ok ? d.packages.body.filter((p) => !p.name.startsWith('@umbraco-cms/')) : undefined;
-    const logs = d.logs?.ok ? d.logs.body : undefined;
-
-    return html`<dl>
-      <dt>Languages</dt>
-      <dd>${languages
-        ? languages.map((l, i) => html`${i ? ', ' : ''}${l.name}${l.isDefault ? html` <span class="muted">(default)</span>` : nothing}`)
-        : html`<span class="muted">not available</span>`}</dd>
-      <dt>Packages</dt>
-      <dd>${packages
-        ? packages.length
-          ? html`<span class="tags">${packages.map((p) => html`<uui-tag look="secondary">${p.name}${p.version ? ` ${p.version.replace(/^(\d+\.\d+\.\d+)\.0$/, '$1')}` : ''}</uui-tag>`)}</span>`
-          : html`<span class="muted">none</span>`
-        : html`<span class="muted">not available</span>`}</dd>
-      <dt>Log, last 24h</dt>
-      <dd>${logs
-        ? html`<span class="tags">
-            <uui-tag look="secondary" color=${logs.error + logs.fatal ? 'danger' : 'default'}>${logs.error + logs.fatal} errors</uui-tag>
-            <uui-tag look="secondary" color=${logs.warning ? 'warning' : 'default'}>${logs.warning} warnings</uui-tag>
-            <span class="muted">${logs.information} information</span>
-          </span>`
-        : html`<span class="muted">not available</span>`}</dd>
-      <dt>Webhooks</dt>
-      <dd>${d.webhooks?.ok ? d.webhooks.body.total : html`<span class="muted">not available</span>`}</dd>
-    </dl>`;
+  #section(section: ManifestInfoSection) {
+    if (!customElements.get(section.elementName)) {
+      loadElement(section).then(
+        () => this.requestUpdate(),
+        (e) => console.warn(`uSync.Portal: could not load ${section.alias}`, e),
+      );
+      return html`<uui-loader-bar></uui-loader-bar>`;
+    }
+    const tag = unsafeStatic(section.elementName);
+    return staticHtml`<${tag} .site=${this.site} .state=${this.state} .allSites=${this.allSites} ?fresh=${this.fresh}></${tag}>`;
   }
 
   render() {
@@ -182,8 +131,9 @@ export class InfoPanelElement extends LitElement {
       <div class="layout ${this._thumb === 'off' ? 'no-preview' : ''}">
         ${this._thumb === 'off' ? nothing : html`<uui-box headline="Home page" class="preview">${this.#thumbnail()}</uui-box>`}
         <uui-box headline="Site">${this.#site()}</uui-box>
-        <uui-box headline="Server">${this.#server()}</uui-box>
-        <uui-box headline="Content and packages" class="wide">${this.#content()}</uui-box>
+        ${this.#sections.map(
+          (s) => html`<uui-box headline=${s.meta.label} class=${s.meta.wide ? 'wide' : ''}>${this.#section(s)}</uui-box>`,
+        )}
       </div>
     `;
   }
@@ -193,7 +143,7 @@ export class InfoPanelElement extends LitElement {
     css`
       .layout {
         display: grid;
-        grid-template-columns: max-content repeat(2, minmax(260px, 1fr));
+        grid-template-columns: max-content minmax(260px, 1fr);
         gap: var(--uui-size-layout-1);
         align-items: stretch;
       }
@@ -234,7 +184,7 @@ export class InfoPanelElement extends LitElement {
         color: var(--uui-color-text-alt);
       }
       .layout.no-preview {
-        grid-template-columns: repeat(2, minmax(260px, 1fr));
+        grid-template-columns: minmax(260px, 1fr);
       }
       .wide {
         grid-column: 1 / -1;
@@ -267,12 +217,6 @@ export class InfoPanelElement extends LitElement {
       }
     `,
   ];
-}
-
-function describeStartup(s: UsyncStartup) {
-  if (s.state === 'NotConfigured') return 'import at startup is off';
-  const when = s.completedUtc ? ` · ${new Date(s.completedUtc).toLocaleString()}` : '';
-  return `${s.state}: ${s.itemsProcessed} items, ${s.changes} changes, ${s.errors} errors${when}`;
 }
 
 customElements.define('uds-info-panel', InfoPanelElement);
