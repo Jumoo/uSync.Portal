@@ -24,10 +24,12 @@ public class UmbracoComponent : IPortalComponent
         sites.MapGet("{id}/status", SiteStatus);
         sites.MapGet("{id}/details", SiteDetails);
 
-        // a picture of the home page; ?fresh=true skips the 10 minute cache.
+        // a picture of the home page; ?fresh=true skips the 10 minute cache. 204 when
+        // Thumbnails:Enabled is false, so the Info view leaves the picture out.
         sites.MapGet("{id}/thumbnail", async (string id, bool? fresh, SiteRegistry registry, ThumbnailService thumbnails, HttpContext http) =>
         {
             if (registry.Get(id) is not { } site) return PortalResults.UnknownSite();
+            if (!thumbnails.Enabled) return Results.NoContent();
             var png = await thumbnails.GetAsync(site, fresh == true, http.RequestAborted);
             http.Response.Headers.CacheControl = "no-store";
             return png is null
@@ -49,6 +51,10 @@ public class UmbracoComponent : IPortalComponent
 
         sites.MapGet("{id}/health", (SiteActions c, string id)
             => c.Forward(id, "health", s => c.Client.GetAsync(s, $"{Mgmt}/health-check-group?skip=0&take=100")));
+
+        // a group's checks, with their names and descriptions.
+        sites.MapGet("{id}/health/{group}", (SiteActions c, string id, string group)
+            => c.Forward(id, "health", s => c.Client.GetAsync(s, $"{Mgmt}/health-check-group/{Uri.EscapeDataString(group)}")));
 
         sites.MapPost("{id}/health/{group}/check", (SiteActions c, string id, string group)
             => c.Forward(id, "health", s => c.Client.PostAsync(s, $"{Mgmt}/health-check-group/{Uri.EscapeDataString(group)}/check"), $"health check {group}"));

@@ -11,8 +11,13 @@ using uSync.Portal.Sites;
 ///  usually refuse to be framed (X-Frame-Options, frame-ancestors).
 /// </summary>
 /// <remarks>
+///  Thumbnails:Enabled false turns the thumbnail off: no browser is started, and the Info view
+///  leaves the picture out. On by default.
 ///  Thumbnails:BrowserPath picks the browser; otherwise the usual Edge and Chrome install paths
 ///  are tried. With no browser, there's no thumbnail and the page shows a placeholder.
+///  Thumbnails:NoSandbox turns off Chromium's sandbox, which usually can't start inside a
+///  container (no user namespaces under Docker's default seccomp profile). The template's
+///  Dockerfile sets it; leave it off anywhere else.
 /// </remarks>
 public class ThumbnailService
 {
@@ -33,6 +38,9 @@ public class ThumbnailService
         _logger = logger;
     }
 
+    /// <summary>Thumbnails:Enabled, read each time so a settings change applies without a restart.</summary>
+    public bool Enabled => _configuration.GetValue("Thumbnails:Enabled", true);
+
     public string? BrowserPath =>
         _configuration["Thumbnails:BrowserPath"] is { Length: > 0 } configured
             ? configured
@@ -41,6 +49,7 @@ public class ThumbnailService
     /// <summary>The cached screenshot, or a new one if it's old or <paramref name="fresh"/> is set. Null if it can't be taken.</summary>
     public async Task<byte[]?> GetAsync(SiteConfig site, bool fresh, CancellationToken cancellationToken)
     {
+        if (!Enabled) return null;
         if (!fresh && _cache.TryGetValue(site.Id, out var cached) && cached.Taken > DateTimeOffset.UtcNow - CacheFor)
             return cached.Png;
 
@@ -86,12 +95,17 @@ public class ThumbnailService
                 // only the page itself: no sync, updates, safe-browsing pings or other calls home.
                 "--disable-background-networking", "--disable-component-update", "--disable-sync",
                 "--disable-default-apps", "--disable-domain-reliability", "--no-pings", "--incognito",
+                // started elevated (a portal run as administrator, for the IIS view), Edge and Chrome
+                // on Windows relaunch themselves de-elevated and exit at once, so we'd get no picture.
+                // Stay in this process instead; the renderer sandbox still applies. Ignored elsewhere.
+                "--do-not-de-elevate",
                 $"--user-data-dir={work.FullName}", $"--window-size={Width},{Height}",
                 $"--screenshot={file}", uri.AbsoluteUri,
             })
             {
                 start.ArgumentList.Add(arg);
             }
+            if (_configuration.GetValue<bool>("Thumbnails:NoSandbox")) start.ArgumentList.Insert(0, "--no-sandbox");
 
             using var process = Process.Start(start)!;
             using var timeout = new CancellationTokenSource(Timeout);

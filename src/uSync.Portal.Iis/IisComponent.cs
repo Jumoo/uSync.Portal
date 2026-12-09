@@ -40,6 +40,32 @@ public class IisComponent : IPortalComponent
             actions.Audit(id, $"iis {a.ToString().ToLowerInvariant()} {s.Config.Site}");
             return ToResult(sites.Run(s.Config, a));
         });
+
+        // the literal segments win over {action} above.
+        iis.MapPost("bindings", (string id, IisBindingChange change, SiteRegistry registry, IisSites sites, SiteActions actions) =>
+        {
+            if (For(id, registry) is not { } s) return PortalResults.UnknownSite();
+            var b = change.Binding;
+            actions.Audit(id, $"iis binding {(change.Replace is { Length: > 0 } r ? $"change {r} to" : "add")} {b.Protocol} {b.Address ?? "*"}:{b.Port}:{b.Host} on {s.Config.Site}");
+            return ToResult(sites.SetBinding(s.Config, change));
+        });
+
+        iis.MapPost("bindings/remove", (string id, IisBindingRemove remove, SiteRegistry registry, IisSites sites, SiteActions actions) =>
+        {
+            if (For(id, registry) is not { } s) return PortalResults.UnknownSite();
+            actions.Audit(id, $"iis binding remove {remove.Key} on {s.Config.Site}");
+            return ToResult(sites.RemoveBinding(s.Config, remove.Key));
+        });
+
+        // the machine's certificates, for an https binding. Per site only so it needs the iis feature.
+        iis.MapGet("certificates", (string id, SiteRegistry registry, IisSites sites) =>
+        {
+            if (For(id, registry) is null) return PortalResults.UnknownSite();
+            var (certificates, error, status) = sites.Certificates();
+            return certificates is not null
+                ? Results.Json(certificates)
+                : Results.Json(new { title = error }, statusCode: status);
+        });
     }
 
     private record Match(SiteConfig Site, IisSiteConfig Config);

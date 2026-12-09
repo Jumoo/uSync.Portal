@@ -1,4 +1,5 @@
 {
+  "$schema": "../src/uSync.Portal/schema/sites-schema.json",
   "sites": [
     {
       "id": "source",

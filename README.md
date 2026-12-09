@@ -64,6 +64,22 @@ The packages aren't on nuget.org yet. Use the Jumoo nightly feed or a local pack
    - **GitHub deploys:** `Deploy:GitHub:Token` (Actions read/write, plus Contents read/write for Promote), or a GitHub App: `Deploy:GitHub:AppId`, `InstallationId`, `PrivateKey`.
    - **Azure DevOps deploys:** `Deploy:AzureDevOps:Token` (Code read/write, Build read/execute) and `Deploy:AzureDevOps:Organization`.
 
+### Settings schemas
+
+The site's `appsettings.json` and `sites.json` start with a `"$schema"` that points at `appsettings-schema.json` and `sites-schema.json`. They describe every setting, and Visual Studio, VS Code and Rider use them for completion, hover help and warnings on a wrong name or value. The `uSync.Portal` package copies them into the site's folder on each build (overwriting them, and leaving them out of the publish). Set `<USyncPortalCopySchemas>false</USyncPortalCopySchemas>` in the site's project to stop that.
+
+### Name and icon
+
+The header's top left says uSync.Portal with the uSync logo. Set `Portal:Brand` to change it:
+
+```json
+"Portal": {
+  "Brand": { "Name": "Acme", "NameSuffix": " sites", "Icon": "/acme-logo.svg" }
+}
+```
+
+`Name` is bold and `NameSuffix` lighter after it; the browser tab's title is the two together. `Icon` is an image file in the site's `wwwroot` (the portal's Content-Security-Policy only allows its own images). Changes show on the next page load.
+
 ### Sign-in
 
 With no provider set up, Development offers a "Local developer" login, for requests from this machine only. Production refuses to start without a provider.
@@ -100,7 +116,7 @@ Add providers under `Auth:Providers`, as many as you need, each under its own ke
   - An Entra ID `common`/`organizations`/`consumers` authority with a rule that has no `Tenant` or `Subject`, or with `TrustEmail`/`TrustUsername`.
   - An `http://` authority.
 - Weaker choices are logged as warnings at start-up, such as a GitHub `User` rule (logins can be renamed and taken over: use `Subject`, the numeric id the sign-in log line shows).
-- The comments in the site's `appsettings.json` describe every setting.
+- `appsettings-schema.json` describes every setting (see [Settings schemas](#settings-schemas)).
 - The older `Auth:GitHub`, `Auth:Oidc` and `Auth:Admins` settings still work. An OIDC address in `Auth:Admins` only matches a verified email now, or the username with `TrustUsername`.
 
 #### Sessions
@@ -126,6 +142,12 @@ dotnet publish -c Release -o publish
 ```
 
 Outside Development the portal requires HTTPS: plain HTTP is redirected to HTTPS (or refused with 403 when the HTTPS port isn't known), HSTS is sent, and the sign-in cookie is HTTPS-only. Behind a proxy that terminates TLS (App Service on Linux, nginx, a container host), set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` so the portal sees requests as HTTPS. `Portal:UseHttps` turns this on or off explicitly; turn it off only when something in front of the portal makes sure of HTTPS itself.
+
+### Hosting and thumbnails
+
+The Info view's home page thumbnail is a screenshot taken by a headless Edge or Chrome on the portal's server, so it needs a browser there. On IIS or any Windows machine with Edge or Chrome, it works. App Service on Windows doesn't let a browser run, and App Service's built-in Linux stack has none, so there the Info view shows "No preview" and everything else works. Set `Thumbnails:Enabled` to `false` to leave the picture out altogether; no browser is started then.
+
+For thumbnails on Azure, run the portal as a Linux container: the template's `Dockerfile` installs Chromium on the .NET Alpine image (Ubuntu's chromium is a snap and won't run in a container) and sets `Thumbnails__BrowserPath` and `Thumbnails__NoSandbox`. Chromium runs without its sandbox there, because containers don't allow the user namespaces it needs; it runs as the non-root app user and only opens the sites in `sites.json`. The template's README covers the container settings.
 
 ## Working on the portal itself
 
@@ -168,6 +190,8 @@ As a single app on http://localhost:5080:
 ```powershell
 npm start
 ```
+
+The settings schemas are in `src/uSync.Portal/schema`; `server/`'s settings files point straight at them. Add a new setting there too, with a description: the shipped settings files have no comments, so the schema is where people read about it.
 
 The dev host as a deployable folder in `publish/`:
 

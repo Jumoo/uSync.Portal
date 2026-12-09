@@ -5,6 +5,11 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
+  <!-- the settings schemas, and the build file that copies them into the site's folder. -->
+  <ItemGroup>
+    <None Update="build/uSync.Portal.targets" Pack="true" PackagePath="build/uSync.Portal.targets" />
+    <None Update="schema/*.json" Pack="true" PackagePath="schema/%(Filename)%(Extension)" />
+  </ItemGroup>
   <!--
     PrivateAssets none: the packages' build assets (the static web assets of the front end and
     the component views) must flow on to the site that references this package.

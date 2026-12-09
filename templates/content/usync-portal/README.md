@@ -10,7 +10,12 @@ A [uSync.Portal](https://github.com/Jumoo/uSync.Portal) site: one dashboard for 
 
 ## Configure
 
-1. List the sites in `sites.json`. The comments at the top of the file describe each setting.
+### Settings help
+
+`appsettings.json` and `sites.json` point at `appsettings-schema.json` and `sites-schema.json`, which describe every setting. Visual Studio, VS Code and Rider use them for completion, descriptions on hover, and warnings on a wrong name or value. The `uSync.Portal` package copies them into this folder on each build, so build once after creating the site; they're overwritten each time, and not published. Set the `USyncPortalCopySchemas` property to `false` to stop the copy.
+
+
+1. List the sites in `sites.json`. Its schema describes each setting (see [Settings help](#settings-help)).
 2. Put each site's client secret in user secrets, under the name its `secretRef` gives. `Set-Secret.ps1` prompts for the value, so it stays out of your shell history:
 
    ```powershell
@@ -21,7 +26,7 @@ A [uSync.Portal](https://github.com/Jumoo/uSync.Portal) site: one dashboard for 
 
    On a server, use the `SiteSecrets__my-site` environment variable or a Key Vault secret `SiteSecrets--my-site`.
 
-3. Sign-in: with no provider set up, Development offers a "Local developer" login for requests made directly from this machine. Anywhere else, add a provider and access rules under `Auth` in `appsettings.json` (the comments there describe every setting), with the client secret in user secrets:
+3. Sign-in: with no provider set up, Development offers a "Local developer" login for requests made directly from this machine. Anywhere else, add a provider and access rules under `Auth` in `appsettings.json`, with the client secret in user secrets:
 
    ```powershell
    ./Set-Secret.ps1 Auth:Providers:github:ClientSecret
@@ -29,7 +34,9 @@ A [uSync.Portal](https://github.com/Jumoo/uSync.Portal) site: one dashboard for 
 
    Prefer rules that can't be met by someone else: a GitHub `Org` or `Subject` (the numeric user id), an Entra ID `Tenant`, a verified `Email`. Rules a stranger could meet stop the portal starting; weaker ones are logged as warnings at start-up. Access rules apply without a restart, and changing `Auth:SessionVersion` signs everyone out.
 
-4. Deploys (optional): `Deploy:GitHub:Token`, or `Deploy:AzureDevOps:Token` and `Deploy:AzureDevOps:Organization`, in user secrets (`./Set-Secret.ps1 Deploy:GitHub:Token`).
+4. Name and icon (optional): `Portal:Brand` in `appsettings.json` sets the name and icon in the header's top left. Put the icon in a `wwwroot` folder in this project and give its path, for example `"Icon": "/acme-logo.svg"`.
+
+5. Deploys (optional): `Deploy:GitHub:Token`, or `Deploy:AzureDevOps:Token` and `Deploy:AzureDevOps:Organization`, in user secrets (`./Set-Secret.ps1 Deploy:GitHub:Token`).
 
 ## Run
 
@@ -52,3 +59,36 @@ dotnet publish -c Release -o publish
 ```
 
 The `publish` folder is the whole portal, front end included. It runs on IIS, App Service or any .NET 10 host. Production refuses to start without a sign-in provider.
+
+## Hosting and the home page thumbnail
+
+The Info view shows a screenshot of each site's home page, taken by a headless Edge or Chrome on the portal's own server. Where the portal runs decides whether there's a browser to take it:
+
+- **IIS, or a Windows machine:** works when Edge or Chrome is installed.
+- **App Service on Windows:** no thumbnails. The App Service sandbox doesn't let a browser run, so the Info view shows "No preview". Everything else works.
+- **App Service on Linux, built-in .NET stack:** no browser in the image, so no thumbnails.
+- **A Linux container (Web App for Containers, Container Apps, any Docker host):** use the `Dockerfile` here. It installs Chromium and sets the portal up for it.
+
+Where thumbnails can't work, or you don't want them, turn them off in `appsettings.json` and the Info view leaves the picture out instead of showing "No preview":
+
+```json
+"Thumbnails": { "Enabled": false }
+```
+
+```powershell
+docker build -t portalsite .
+```
+
+```powershell
+docker run -p 8080:8080 portalsite
+```
+
+In the container:
+
+- The portal listens on HTTP port 8080 and expects TLS to end in front of it (`ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which App Service and Container Apps need).
+- There are no user secrets. Give the site secrets and sign-in settings as environment variables (`SiteSecrets__my-site`, `Auth__Providers__github__ClientSecret`) or from Key Vault.
+- The sign-in cookie's data protection keys live in the container, so a restart or redeploy signs everyone out, and a second instance can't read the first one's cookies. For more than a quick test, keep the keys somewhere shared (Azure Blob Storage with Key Vault, through `AddDataProtection()`).
+- `sites.json` is copied into the image, so rebuild after changing it, or mount your own over `/app/sites.json`.
+- Chromium runs without its sandbox (`Thumbnails__NoSandbox=true`), because containers don't allow the user namespaces it needs. It runs as the image's non-root user and only opens the sites in `sites.json`. Don't set this outside a container.
+- Each screenshot starts a browser that needs about 200–300 MB while it runs. Pictures are kept for 10 minutes, so an App Service B1 plan or above is enough.
+- Until the `uSync.Portal` packages are on nuget.org, add a `NuGet.Config` next to the `Dockerfile` that points at your feed.

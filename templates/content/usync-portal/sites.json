@@ -1,10 +1,5 @@
 {
-  // The Umbraco sites the portal shows. No secrets here: each site's client secret goes in user
-  // secrets or an environment variable, under the name in secretRef. Edits apply without a restart.
-  //   features: indexes, cache, health, logs, usync, publisher, deploy, iis
-  //   deploy:   { "type": "github", "repo": "owner/repo", "workflow": "deploy.yml", "ref": "main" }
-  //             or { "type": "azure-devops", "repo": "project/repo", "workflow": "<pipeline>", "ref": "main" }
-  //   iis:      { "site": "<IIS site name>" }, for sites hosted in IIS on the portal's own server
+  "$schema": "./sites-schema.json",
   "sites": [
     {
       "id": "my-site",

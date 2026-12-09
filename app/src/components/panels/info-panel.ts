@@ -28,16 +28,22 @@ export class InfoPanelElement extends LitElement {
     state: { attribute: false },
     _details: { state: true },
     _error: { state: true },
-    _noThumb: { state: true },
-    _thumbLoaded: { state: true },
+    _thumb: { state: true },
     fresh: { type: Boolean },
   };
 
   /** set by the Refresh button: take a new screenshot rather than the cached one */
   declare fresh: boolean;
-  declare _noThumb: boolean;
-  /** false until the picture arrives; a new screenshot takes a second or two */
-  declare _thumbLoaded: boolean;
+  /**
+   * The home page picture: loading (a new screenshot takes a second or two), an object URL,
+   * 'none' when it couldn't be taken, or 'off' when Thumbnails:Enabled is false (no box at all).
+   */
+  declare _thumb: 'loading' | 'none' | 'off' | { url: string };
+
+  constructor() {
+    super();
+    this._thumb = 'loading';
+  }
 
   declare site: Site;
   declare state: SiteState;
@@ -47,6 +53,26 @@ export class InfoPanelElement extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this.#load();
+    this.#loadThumbnail();
+  }
+
+  disconnectedCallback() {
+    if (typeof this._thumb === 'object') URL.revokeObjectURL(this._thumb.url);
+    super.disconnectedCallback();
+  }
+
+  /** fetched rather than an img src, so a 204 (thumbnails turned off) can drop the box. */
+  async #loadThumbnail() {
+    try {
+      const response = await fetch(`/api/sites/${encodeURIComponent(this.site.id)}/thumbnail${this.fresh ? '?fresh=true' : ''}`, {
+        credentials: 'same-origin',
+      });
+      if (response.status === 204) this._thumb = 'off';
+      else if (!response.ok) this._thumb = 'none';
+      else this._thumb = { url: URL.createObjectURL(await response.blob()) };
+    } catch {
+      this._thumb = 'none';
+    }
   }
 
   async #load() {
@@ -56,17 +82,13 @@ export class InfoPanelElement extends LitElement {
   }
 
   #thumbnail() {
+    const t = this._thumb;
     return html`<a class="thumb" href=${this.site.url} target="_blank" rel="noopener" title="Open ${this.site.url}">
-      ${this._noThumb
-        ? html`<span class="placeholder">No preview</span>`
-        : html`${this._thumbLoaded
-              ? nothing
-              : html`<span class="placeholder loading"><uui-loader-circle></uui-loader-circle>Taking a screenshot…</span>`}
-            <img class=${this._thumbLoaded ? '' : 'pending'}
-              src="/api/sites/${encodeURIComponent(this.site.id)}/thumbnail${this.fresh ? '?fresh=true' : ''}"
-              alt="The home page of ${this.site.name}"
-              @load=${() => (this._thumbLoaded = true)}
-              @error=${() => (this._noThumb = true)} />`}
+      ${t === 'loading'
+        ? html`<span class="placeholder loading"><uui-loader-circle></uui-loader-circle>Taking a screenshot…</span>`
+        : typeof t === 'object'
+          ? html`<img src=${t.url} alt="The home page of ${this.site.name}" />`
+          : html`<span class="placeholder">No preview</span>`}
     </a>`;
   }
 
@@ -157,8 +179,8 @@ export class InfoPanelElement extends LitElement {
 
   render() {
     return html`
-      <div class="layout">
-        <uui-box headline="Home page" class="preview">${this.#thumbnail()}</uui-box>
+      <div class="layout ${this._thumb === 'off' ? 'no-preview' : ''}">
+        ${this._thumb === 'off' ? nothing : html`<uui-box headline="Home page" class="preview">${this.#thumbnail()}</uui-box>`}
         <uui-box headline="Site">${this.#site()}</uui-box>
         <uui-box headline="Server">${this.#server()}</uui-box>
         <uui-box headline="Content and packages" class="wide">${this.#content()}</uui-box>
@@ -192,9 +214,6 @@ export class InfoPanelElement extends LitElement {
       .thumb > * {
         grid-area: 1 / 1;
       }
-      .thumb img.pending {
-        visibility: hidden;
-      }
       .loading {
         display: flex;
         flex-direction: column;
@@ -213,6 +232,9 @@ export class InfoPanelElement extends LitElement {
       }
       .placeholder {
         color: var(--uui-color-text-alt);
+      }
+      .layout.no-preview {
+        grid-template-columns: repeat(2, minmax(260px, 1fr));
       }
       .wide {
         grid-column: 1 / -1;
