@@ -36,6 +36,13 @@ interface Me {
   providers: LoginProvider[];
 }
 
+/** The header's name and icon, from Portal:Brand in the portal's settings. */
+interface Brand {
+  name: string;
+  nameSuffix: string;
+  icon?: string | null;
+}
+
 const loginUrl = (provider: string) => `/auth/login?provider=${encodeURIComponent(provider)}&returnUrl=/`;
 
 /** The page: header bar, the sites down the left, the open site on the right. */
@@ -47,6 +54,7 @@ export class DashboardAppElement extends LitElement {
     _signedOut: { state: true },
     _theme: { state: true },
     _selected: { state: true },
+    _brand: { state: true },
   };
 
   declare _selected?: string;
@@ -84,11 +92,31 @@ export class DashboardAppElement extends LitElement {
   declare _error?: string;
   declare _me?: Me;
   declare _signedOut?: boolean;
+  declare _brand?: Brand;
 
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener('hashchange', this.#onHash);
+    this.#loadBrand();
     this.#load();
+  }
+
+  async #loadBrand() {
+    const result = await api<Brand>('brand');
+    this._brand = result.ok ? result.body : { name: 'uSync', nameSuffix: '.Portal' };
+    document.title = `${this._brand.name}${this._brand.nameSuffix}`;
+  }
+
+  /** the configured icon, or the uSync logo; nothing until the brand has loaded, so it doesn't flash. */
+  #logo() {
+    const b = this._brand;
+    if (!b) return nothing;
+    return b.icon ? html`<img src=${b.icon} alt="" />` : unsafeSVG(uSyncLogo);
+  }
+
+  #name() {
+    const b = this._brand;
+    return b ? html`${b.name}${b.nameSuffix ? html`<span class="logo-part">${b.nameSuffix}</span>` : nothing}` : nothing;
   }
 
   disconnectedCallback() {
@@ -162,16 +190,16 @@ export class DashboardAppElement extends LitElement {
         <span class="logo">
           ${me?.isAdmin
             ? html`<button class="logo-mark" popovertarget="portal-about" title="About uSync.Portal" aria-label="About uSync.Portal">
-                  ${unsafeSVG(uSyncLogo)}
+                  ${this.#logo()}
                 </button>
                 <uui-popover-container id="portal-about" placement="bottom-start" margin="8"
                   @toggle=${(e: ToggleEvent) => e.newState === 'open' && this.renderRoot.querySelector('uds-portal-about')?.load()}>
                   <div class="about"><uds-portal-about></uds-portal-about></div>
                 </uui-popover-container>`
-            : html`<span class="logo-mark" aria-hidden="true">${unsafeSVG(uSyncLogo)}</span>`}
+            : html`<span class="logo-mark" aria-hidden="true">${this.#logo()}</span>`}
           ${this._sites
-            ? html`<a class="home" href="/" title="All sites" @click=${(e: Event) => this.#home(e)}>uSync<span class="logo-part">.Portal</span></a>`
-            : html`<span>uSync<span class="logo-part">.Portal</span></span>`}
+            ? html`<a class="home" href="/" title="All sites" @click=${(e: Event) => this.#home(e)}>${this.#name()}</a>`
+            : html`<span>${this.#name()}</span>`}
         </span>
         ${me?.provider === 'dev' ? html`<uui-tag look="primary" color="warning">local dev login</uui-tag>` : nothing}
         <span class="spacer"></span>
@@ -249,10 +277,20 @@ export class DashboardAppElement extends LitElement {
       outline: 2px solid var(--uui-color-focus);
       outline-offset: 2px;
     }
-    .logo-mark svg {
+    .logo-mark {
+      min-width: 32px;
+      min-height: 32px;
+    }
+    .logo-mark svg,
+    .logo-mark img {
       display: block;
       width: 32px;
       height: 32px;
+    }
+    .logo-mark img {
+      width: auto;
+      max-width: 120px;
+      object-fit: contain;
     }
     .about {
       padding: var(--uui-size-space-5);

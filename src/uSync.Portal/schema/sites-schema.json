@@ -1,0 +1,131 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "sites-schema.json",
+  "title": "uSync.Portal sites.json",
+  "description": "The Umbraco sites the portal shows. No secrets here: each site's client secret goes in user secrets or an environment variable, under the name in secretRef. Edits apply without a restart. Copied into the project by the uSync.Portal package on each build: changes to this schema are overwritten.",
+  "type": "object",
+  "required": [ "sites" ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "sites": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/site" }
+    }
+  },
+  "definitions": {
+    "site": {
+      "type": "object",
+      "required": [ "id", "name", "url", "clientId", "secretRef" ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "The site's id in the portal's URLs (#/site/<id>). Letters, digits, dashes and underscores; unique.",
+          "examples": [ "my-site-live" ]
+        },
+        "name": { "type": "string", "description": "The name shown in the portal." },
+        "group": {
+          "type": "string",
+          "description": "Sites with the same group are listed together.",
+          "examples": [ "Acme" ]
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "The site's address, which the portal calls. https, unless the site is on the portal's own machine: plain HTTP would send its client secret unencrypted.",
+          "examples": [ "https://www.example.com" ]
+        },
+        "backofficeUrl": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "Where the Backoffice link goes, when it isn't <url>/umbraco.",
+          "examples": [ "https://admin.example.com/umbraco" ]
+        },
+        "clientId": {
+          "type": "string",
+          "description": "The Umbraco API user's client id, which the portal signs in as.",
+          "examples": [ "umbraco-back-office-portal" ]
+        },
+        "secretRef": {
+          "type": "string",
+          "description": "The settings key that holds the client secret, never the secret itself. Set it with Set-Secret.ps1 (user secrets), an environment variable (SiteSecrets__my-site) or Key Vault (SiteSecrets--my-site).",
+          "examples": [ "SiteSecrets:my-site" ]
+        },
+        "features": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "The views the portal shows for this site. Component packages can add more.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [ "indexes", "cache", "health", "logs", "usync", "publisher", "deploy", "iis" ]
+              },
+              { "type": "string" }
+            ]
+          }
+        },
+        "deploy": { "$ref": "#/definitions/deploy" },
+        "iis": { "$ref": "#/definitions/iis" }
+      }
+    },
+
+    "deploy": {
+      "type": "object",
+      "description": "How the site is deployed, for the deploy feature. The provider's credentials are under Deploy in appsettings.json.",
+      "required": [ "repo" ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "default": "github",
+          "description": "The deploy provider: github, azure-devops, or one a component package adds.",
+          "anyOf": [ { "enum": [ "github", "azure-devops" ] }, { "type": "string" } ]
+        },
+        "repo": {
+          "type": "string",
+          "description": "The repository: owner/name on GitHub, project/repository on Azure DevOps.",
+          "examples": [ "acme/website", "Website/website" ]
+        },
+        "workflow": {
+          "type": "string",
+          "description": "What runs the deploy: the workflow file on GitHub (deploy.yml), the pipeline on Azure DevOps. Leave it out for a site that only tracks a branch: the portal shows whether it's in step, with no Deploy button.",
+          "examples": [ "deploy.yml" ]
+        },
+        "ref": {
+          "type": "string",
+          "default": "main",
+          "description": "The branch this site tracks and deploys from. Fixed here: the portal never takes a branch from the browser."
+        },
+        "promoteFrom": {
+          "type": "string",
+          "description": "The branch this site's branch is promoted from (release from main, say). Promoting fast-forwards ref to that branch's head; it never merges or forces.",
+          "examples": [ "main" ]
+        },
+        "inputs": {
+          "type": "object",
+          "description": "Inputs (GitHub) or variables (Azure DevOps) passed to every deploy, also fixed here.",
+          "additionalProperties": { "type": "string" }
+        },
+        "options": {
+          "type": "object",
+          "description": "Anything else the provider needs. Azure DevOps: organization (instead of Deploy:AzureDevOps:Organization) and baseUrl (an Azure DevOps Server, whose host must be in Deploy:AzureDevOps:AllowedHosts).",
+          "properties": {
+            "organization": { "type": "string" },
+            "baseUrl": { "type": "string", "pattern": "^https://" }
+          },
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+
+    "iis": {
+      "type": "object",
+      "description": "For the iis feature: the IIS site on the portal's own server that hosts this site. The portal needs to run as an administrator, or an identity given rights to IIS.",
+      "required": [ "site" ],
+      "properties": {
+        "site": { "type": "string", "description": "The site's name in IIS Manager." },
+        "appPool": { "type": "string", "description": "The app pool. Defaults to the pool of the site's root application." }
+      }
+    }
+  }
+}

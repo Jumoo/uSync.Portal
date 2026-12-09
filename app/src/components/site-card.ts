@@ -234,12 +234,19 @@ export class SiteCardElement extends LitElement {
       color: var(--uui-color-danger-standalone);
     }
     @media (max-width: 1100px) {
+      /* no bottom padding: the active tab's underline sits on the header's border, as on one row */
       header {
         flex-wrap: wrap;
-        padding: var(--uui-size-space-3) var(--uui-size-space-4);
+        row-gap: var(--uui-size-space-2);
+        padding: var(--uui-size-space-3) var(--uui-size-space-4) 0;
       }
       .title {
         flex-basis: 100%;
+      }
+      /* the tab group's own style is height: 100%, the whole header once it wraps; size it to the tabs */
+      .views {
+        flex: 1 1 100%;
+        height: auto;
       }
     }
   `;

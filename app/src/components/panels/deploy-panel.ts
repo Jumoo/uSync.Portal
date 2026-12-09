@@ -152,6 +152,11 @@ export class DeployPanelElement extends LitElement {
 
     return html`
       <uui-box headline="Promote from ${p.from}">
+        <uui-button slot="header-actions" look="primary" color="positive" label="Promote" .state=${this._promoting ? 'waiting' : undefined}
+          ?disabled=${this._promoting || this._deploying || !waiting || blocked || !!p.error} @click=${() => this.#promote()}>
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">${promoteIcon}</svg> Promote
+        </uui-button>
+        <p class="target">${p.from} <span aria-hidden="true">→</span> ${to}</p>
         ${p.error
           ? html`<p class="error">${p.error}</p>`
           : blocked
@@ -162,12 +167,6 @@ export class DeployPanelElement extends LitElement {
                   ${this.#renderCommits(c!.commits ?? [], `Waiting to promote from ${p.from}`)}
                   ${waiting > (c!.commits?.length ?? 0) ? html`<p class="muted">and ${waiting - c!.commits!.length} more</p>` : nothing}`
               : html`<p class="muted">${to} already has everything on ${p.from}.</p>`}
-        <div class="row">
-          <uui-button look="primary" color="positive" label="Promote" .state=${this._promoting ? 'waiting' : undefined}
-            ?disabled=${this._promoting || this._deploying || !waiting || blocked || !!p.error} @click=${() => this.#promote()}>
-            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">${promoteIcon}</svg> Promote ${p.from} → ${to}
-          </uui-button>
-        </div>
       </uui-box>
     `;
   }
@@ -261,23 +260,23 @@ export class DeployPanelElement extends LitElement {
 
   render() {
     const d = this.site.deploy;
+    const canDeploy = this.#canDeploy && !!d;
+    const promote = canDeploy ? this.#renderPromote() : nothing;
     return html`
-      ${this.#canDeploy && d ? this.#renderPromote() : nothing}
-      <uui-box headline="Deploy">
-        ${this.#renderState()}
-        ${this.#canDeploy && d
-          ? html`<div class="row deploy">
-              <uui-button look="primary" color="positive" label="Deploy" .state=${this._deploying ? 'waiting' : undefined}
-                ?disabled=${this._deploying} @click=${() => this.#deploy()}>
-                <uui-icon name="play"></uui-icon> Deploy
-              </uui-button>
-              <span class="muted">${d.repo} · ${d.workflow} @ ${d.ref}</span>
-            </div>`
-          : html`<p class="muted">This site tracks ${d?.ref} but has no deploy workflow.</p>`}
-      </uui-box>
-      ${this.#canDeploy && d
-        ? html`<uui-box headline="Recent runs">${this.#renderRuns()}</uui-box>`
-        : nothing}
+      <div class="pair ${promote === nothing ? 'single' : ''}">
+        ${promote}
+        <uui-box headline="Deploy">
+          ${canDeploy
+            ? html`<uui-button slot="header-actions" look="primary" color="positive" label="Deploy" .state=${this._deploying ? 'waiting' : undefined}
+                  ?disabled=${this._deploying} @click=${() => this.#deploy()}>
+                  <uui-icon name="play"></uui-icon> Deploy
+                </uui-button>
+                <p class="target">${d!.repo} · ${d!.workflow} <span class="muted">@ ${d!.ref}</span></p>`
+            : html`<p class="muted">This site tracks ${d?.ref} but has no deploy workflow.</p>`}
+          ${this.#renderState()}
+        </uui-box>
+      </div>
+      ${canDeploy ? html`<uui-box headline="Recent runs">${this.#renderRuns()}</uui-box>` : nothing}
     `;
   }
 
@@ -318,8 +317,26 @@ export class DeployPanelElement extends LitElement {
         margin: var(--uui-size-space-3) 0 var(--uui-size-space-2);
       }
 
-      .deploy {
-        margin-top: var(--uui-size-space-4);
+      /* promote then deploy, left to right: the order they happen in */
+      .pair {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--uui-size-layout-1);
+        align-items: stretch;
+      }
+      .pair.single {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .target {
+        margin: 0 0 var(--uui-size-space-4);
+        padding-bottom: var(--uui-size-space-3);
+        border-bottom: 1px solid var(--uui-color-border);
+        font-weight: 700;
+      }
+      @media (max-width: 1000px) {
+        .pair {
+          grid-template-columns: minmax(0, 1fr);
+        }
       }
       :host {
         display: flex;

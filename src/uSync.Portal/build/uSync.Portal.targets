@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    JSON schemas for appsettings.json and sites.json: copied into the site's folder on each build,
+    so the "$schema" at the top of those files gives completion and checking in Visual Studio,
+    VS Code and Rider. They're overwritten each time; set USyncPortalCopySchemas to false to stop it.
+  -->
+  <ItemGroup>
+    <USyncPortalSchemaFiles Include="$(MSBuildThisFileDirectory)..\schema\*.json" />
+  </ItemGroup>
+
+  <Target Name="CopyUSyncPortalSchemaFiles" BeforeTargets="Build" Condition="'$(USyncPortalCopySchemas)' != 'false'">
+    <Copy SourceFiles="@(USyncPortalSchemaFiles)" DestinationFolder="$(MSBuildProjectDirectory)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- editor help only: not published, and nested under the file each one describes. -->
+  <ItemGroup>
+    <Content Update="appsettings-schema.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" DependentUpon="appsettings.json" />
+    <Content Update="sites-schema.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" DependentUpon="sites.json" />
+  </ItemGroup>
+</Project>

@@ -102,6 +102,7 @@ public static class PortalHostExtensions
 
         app.MapAuthEndpoints();
         app.MapPortalInfo();
+        app.MapPortalBrand();
 
         var sites = app.MapGroup("/api/sites").RequireAuthorization(PortalAuth.AdminPolicy);
         sites.MapGet("", (SiteRegistry registry) => Results.Json(registry.All.Select(s => new
@@ -153,8 +154,10 @@ public static class PortalHostExtensions
         // style-src-attr: UUI and Lit templates set style="..." attributes, which can't be hashed.
         // Style elements and sheets are still only the portal's own (the theme is a constructed
         // stylesheet), so injected markup can't add CSS rules or pull in CSS from elsewhere.
+        // img-src blob: the Info view fetches the home page thumbnail and shows it from a blob
+        // URL; only the portal's own scripts can make one, so no outside images get in.
         headers.ContentSecurityPolicy =
-            "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; " +
+            "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; " +
             "font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
         headers.XContentTypeOptions = "nosniff";
         headers["Referrer-Policy"] = "no-referrer";
