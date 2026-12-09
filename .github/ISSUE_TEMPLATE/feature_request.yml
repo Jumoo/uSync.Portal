@@ -1,0 +1,11 @@
+name: Idea or feature request
+description: Something the portal could do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you'd like
+      description: What you're trying to do, and how you do it today.
+    validations:
+      required: true

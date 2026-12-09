@@ -1,0 +1,129 @@
+# Sign-in
+
+Who can sign in to the portal, and who is let in once they have. The portal can change every site it lists, so set this up before you host it anywhere but your own machine.
+
+## How it works
+
+- **Providers** sign people in: Entra ID, Google, GitHub, or any OpenID Connect provider. You can have several.
+- **Access rules** decide who is let in. Anyone a provider knows can sign in, but only people an access rule matches can use the portal. Everyone else sees "No access".
+
+Everyone who is let in can do everything. There are no roles yet.
+
+## In Development
+
+With no provider set up, Development offers a "Local developer" sign-in, for requests made directly from this machine. It's never offered in any other environment, and outside Development the portal won't start without a provider.
+
+## Providers
+
+Add providers under `Auth:Providers`, each under a key of your choosing. The key is the name access rules use, and the provider's callback URL is `https://<host>/signin-<key>`.
+
+```json
+"Auth": {
+  "Providers": {
+    "microsoft": {
+      "Type": "oidc",
+      "DisplayName": "Microsoft",
+      "Authority": "https://login.microsoftonline.com/<tenant id>/v2.0",
+      "ClientId": "..."
+    },
+    "google": {
+      "Type": "oidc",
+      "DisplayName": "Google",
+      "Authority": "https://accounts.google.com",
+      "ClientId": "..."
+    },
+    "github": { "Type": "github", "ClientId": "..." }
+  }
+}
+```
+
+Put each client secret in user secrets, an environment variable or Key Vault, never in `appsettings.json`:
+
+```powershell
+./Set-Secret.ps1 Auth:Providers:github:ClientSecret
+```
+
+On a server: `Auth__Providers__github__ClientSecret`.
+
+| Setting | What it is |
+| --- | --- |
+| `Type` | `oidc` (the default): any OpenID Connect provider. `github`: a GitHub OAuth app. |
+| `DisplayName` | The sign-in button's label. Defaults to GitHub for `github`, otherwise the key. |
+| `Authority` | `oidc`: the issuer, over HTTPS. It must serve `/.well-known/openid-configuration`. |
+| `ClientId` | The app registration's client id. Leave it empty to switch the provider off. |
+| `ClientSecret` | The app's secret. Required for `github`. |
+| `Scopes` | Extra scopes, on top of `openid profile email` (`oidc`) or `read:user` (`github`). |
+| `TrustEmail` | `oidc`: treat the `email` claim as verified without `email_verified`. Only for a provider whose admins set addresses, such as a single-tenant Entra ID. |
+| `TrustUsername` | `oidc`: let `User` rules match `preferred_username`. Only for a provider whose admins hand out usernames. |
+| `CallbackPath` | Defaults to `/signin-<key>`. |
+
+A new provider needs a restart.
+
+### Entra ID
+
+Register an app in your tenant with the redirect URI `https://<host>/signin-microsoft` (for the key `microsoft`), and use your tenant id in the `Authority`. Don't use `common`, `organizations` or `consumers`: they sign in any Microsoft account, so every rule would then need a `Tenant` or `Subject`.
+
+### Google
+
+Create an OAuth client ID (web application) with the redirect URI `https://<host>/signin-google`, and match people by `Email` or `EmailDomain`.
+
+### GitHub
+
+Create an OAuth app with the callback URL `https://<host>/signin-github`, and match people by `Org` or `Subject`.
+
+## Access rules
+
+`Auth:Access` lists who is let in. Each rule names one provider, and every condition in the rule must match. Any rule matching lets the person in.
+
+```json
+"Auth": {
+  "Access": [
+    { "Provider": "microsoft", "Tenant": "<tenant id>" },
+    { "Provider": "google", "EmailDomain": "acme.example" },
+    { "Provider": "github", "Org": "acme" },
+    { "Provider": "github", "Subject": "1234567" }
+  ]
+}
+```
+
+| Condition | Providers | Matches |
+| --- | --- | --- |
+| `Anyone` | `oidc` | Everyone the provider signs in. Only for a provider that's already private, such as a single-tenant Entra ID. |
+| `Subject` | all | The provider's fixed id for the person: GitHub's numeric user id, OIDC's `sub`. The sign-in log line shows it. |
+| `User` | all | GitHub: the login. OIDC: `preferred_username`, which needs `TrustUsername` or a `Tenant` in the same rule. |
+| `Email` | `oidc` | A verified email address. |
+| `EmailDomain` | `oidc` | The domain of a verified email address, exactly (no subdomains). |
+| `Tenant` | `oidc` | The `tid` claim: an Entra ID tenant id. |
+| `Org` | `github` | An active member of a GitHub organisation. Adds the `read:org` scope. |
+
+Rules apply without a restart. Take a rule out and the people it let in lose access on their next request.
+
+### Rules the portal refuses
+
+A mistake stops the portal starting, rather than leaving it open:
+
+- a rule for a provider that isn't set up, or a rule with no condition
+- `Anyone` on GitHub (everyone with a GitHub account)
+- an OIDC `User` rule without a `Tenant`, unless the provider has `TrustUsername` (most providers let people choose their username)
+- an Entra ID `common`, `organizations` or `consumers` authority with a rule that has no `Tenant` or `Subject`, or with `TrustEmail` or `TrustUsername`
+- an `http://` authority
+
+Weaker choices are logged as warnings at start-up. For example, a GitHub `User` rule: logins can be renamed and then taken by someone else, so use `Subject`.
+
+## Sessions
+
+- The session cookie is HttpOnly, `SameSite=Strict`, and HTTPS-only outside Development.
+- Each request is checked against the access rules as they are now, not as they were at sign-in.
+- Sign-ins, sign-outs, ended sessions and access rule reloads are written to the log as `AUDIT` lines.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `Auth:SessionHours` | `8` | Hours idle that end a session. |
+| `Auth:MaxSessionHours` | `12` | Hours after sign-in that end a session, however busy. |
+| `Auth:SessionVersion` | | Change it to anything new to sign everyone out. |
+
+When the portal runs on more than one instance, or in a container, keep its data protection keys somewhere shared, or a restart signs everyone out: see [Hosting](hosting.md#containers).
+
+## Older settings
+
+`Auth:GitHub`, `Auth:Oidc` and `Auth:Admins` still work, but `Auth:Providers` and `Auth:Access` replace them. An OIDC address in `Auth:Admins` only matches a verified email, or the username with `TrustUsername`.

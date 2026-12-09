@@ -1,0 +1,100 @@
+# Hosting
+
+Where the portal can run, and what to set up there. The portal is an ASP.NET Core app on .NET 10, so it runs anywhere .NET 10 does: IIS, Azure App Service, a container, or a plain Windows or Linux server.
+
+Before you host it anywhere but your own machine:
+
+- Set up a sign-in provider and access rules ([Sign-in](sign-in.md)). Outside Development the portal won't start without one.
+- Put the site secrets, sign-in client secrets and deploy tokens in environment variables or Key Vault.
+- Make sure the portal can reach each site over HTTPS.
+
+## Publishing
+
+```powershell
+dotnet publish -c Release -o publish
+```
+
+The `publish` folder is the whole portal, front end included. Copy it to the server, or deploy it from your pipeline as you would any ASP.NET Core app.
+
+`sites.json` is published with the app. Changes to it apply without a restart.
+
+## HTTPS
+
+Outside Development the portal requires HTTPS:
+
+- Plain HTTP is redirected to HTTPS, or refused with 403 when the portal doesn't know its HTTPS port.
+- It sends HSTS.
+- The sign-in cookie is HTTPS-only.
+- It won't send a site's secret to a plain-HTTP site that isn't on the same machine.
+
+Behind a proxy that ends TLS in front of the portal (App Service on Linux, Container Apps, nginx), set this environment variable so the portal sees requests as HTTPS:
+
+```
+ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+```
+
+`Portal:UseHttps` turns all of this on or off. Only turn it off when something in front of the portal makes sure of HTTPS and can't pass the scheme on.
+
+On your machine, `dotnet run` uses the `https` profile and the ASP.NET Core development certificate. `dotnet run --launch-profile http` runs on HTTP only.
+
+## Where it can run
+
+| Host | Works | Thumbnails |
+| --- | --- | --- |
+| IIS, or a Windows server | Yes | Yes, with Edge or Chrome installed |
+| App Service on Windows | Yes | No: the sandbox doesn't let a browser run |
+| App Service on Linux (built-in .NET stack) | Yes | No: there's no browser in the image |
+| A Linux container (Web App for Containers, Container Apps, any Docker host) | Yes | Yes, with the template's `Dockerfile` |
+
+The [IIS feature](features.md#iis) needs the portal on the same Windows server as the sites it manages, running as an identity that can manage IIS.
+
+## Thumbnails
+
+The Info view shows a screenshot of each site's home page, taken by a headless Edge or Chrome on the portal's server. Where no browser can run, the view shows "No preview" and everything else works.
+
+To leave the picture out altogether, and never start a browser:
+
+```json
+"Thumbnails": { "Enabled": false }
+```
+
+`Thumbnails:BrowserPath` points at a browser that isn't in the usual place. Screenshots are kept for 10 minutes.
+
+## IIS
+
+1. Install the [ASP.NET Core Hosting Bundle](https://learn.microsoft.com/aspnet/core/host-and-deploy/iis/hosting-bundle) for .NET 10.
+2. Create a site pointing at the `publish` folder, with an HTTPS binding.
+3. Set the secrets as environment variables on the app pool, or in the site's `web.config` `<environmentVariables>`, or use Key Vault.
+
+For the IIS feature, run the app pool as an identity that can manage IIS.
+
+## Containers
+
+The template's `Dockerfile` builds the portal on the .NET Alpine image and installs Chromium for thumbnails.
+
+```powershell
+docker build -t myportal .
+```
+
+```powershell
+docker run -p 8080:8080 myportal
+```
+
+In the container:
+
+- The portal listens on HTTP port 8080 and expects TLS to end in front of it, with `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`.
+- There are no user secrets. Pass the secrets as environment variables (`SiteSecrets__acme-live`, `Auth__Providers__github__ClientSecret`) or from Key Vault.
+- `sites.json` is copied into the image. Rebuild after changing it, or mount your own over `/app/sites.json`.
+- Chromium runs without its sandbox (`Thumbnails__NoSandbox=true`), because containers don't allow the user namespaces it needs. It runs as the image's non-root user and only opens the sites in `sites.json`. Don't set this outside a container.
+- Each screenshot starts a browser that needs about 200 to 300 MB while it runs. An App Service B1 plan or above is enough.
+- Until the packages are on nuget.org, add a `NuGet.Config` next to the `Dockerfile` that points at your feed.
+
+### Data protection keys
+
+The sign-in cookie is protected by ASP.NET Core's data protection keys. In a container they live in the container, so a restart or redeploy signs everyone out, and a second instance can't read the first one's cookies. For anything more than a quick test, keep the keys somewhere shared, such as Azure Blob Storage protected with Key Vault. See [Configure ASP.NET Core Data Protection](https://learn.microsoft.com/aspnet/core/security/data-protection/configuration/overview).
+
+The same applies to a web farm, or App Service with more than one instance.
+
+## Logs
+
+The portal logs through ASP.NET Core's logging, so it goes wherever you send your app's logs. Lines that start `AUDIT` record who signed in and out, and who changed what on which site: keep them.

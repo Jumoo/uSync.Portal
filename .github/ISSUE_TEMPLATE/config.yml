@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/Jumoo/uSync.Portal/blob/main/SECURITY.md
+    about: Please report security problems privately, by email, not in an issue.
+  - name: Documentation
+    url: https://github.com/Jumoo/uSync.Portal/blob/main/docs/index.md
+    about: Setting up sites, sign-in, deploys and hosting.
