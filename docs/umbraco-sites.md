@@ -23,8 +23,10 @@ The portal gets its token from the site's own token endpoint (`/umbraco/manageme
 The Deploy view compares the commit a site runs with the head of its branch. An Umbraco site tells the portal its commit through the `uSync.Portal.Umbraco.Agent` package. Install it in the site:
 
 ```powershell
-dotnet add package uSync.Portal.Umbraco.Agent
+dotnet add package uSync.Portal.Umbraco.Agent --prerelease
 ```
+
+`--prerelease` is needed until there's a stable release. Use the same version as your portal.
 
 It adds one Management API endpoint, `GET /umbraco/management/api/v1/deployment/info`, behind the backoffice's own sign-in, so the portal calls it as its API User. There is no code to write, and no pipeline step:
 

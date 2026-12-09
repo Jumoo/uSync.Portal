@@ -87,7 +87,7 @@ In the container:
 - `sites.json` is copied into the image. Rebuild after changing it, or mount your own over `/app/sites.json`.
 - Chromium runs without its sandbox (`Thumbnails__NoSandbox=true`), because containers don't allow the user namespaces it needs. It runs as the image's non-root user and only opens the sites in `sites.json`. Don't set this outside a container.
 - Each screenshot starts a browser that needs about 200 to 300 MB while it runs. An App Service B1 plan or above is enough.
-- Until the packages are on nuget.org, add a `NuGet.Config` next to the `Dockerfile` that points at your feed.
+- The restore reads packages from nuget.org. To build from a nightly or local feed, add a `NuGet.Config` next to the `Dockerfile` that points at it.
 
 ### Data protection keys
 

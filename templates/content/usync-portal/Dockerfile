@@ -2,8 +2,8 @@
 # Build from this folder:  docker build -t portalsite .
 # Run:                     docker run -p 8080:8080 portalsite
 #
-# Until the uSync.Portal packages are on nuget.org, put a NuGet.Config next to this file that
-# points at your feed: the restore below reads it.
+# The restore reads packages from nuget.org. To build from a nightly or local feed, put a
+# NuGet.Config next to this file that points at it: the restore below reads it.
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
 WORKDIR /src
