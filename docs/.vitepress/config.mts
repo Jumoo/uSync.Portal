@@ -85,7 +85,7 @@ export default defineConfig({
     darkModeSwitchLabel: 'Appearance',
     footer: {
       message: 'uSync.Portal is experimental. Settings and packages may change before the first release.',
-      copyright: 'Made by <a href="https://jumoo.co.uk">Jumoo</a>',
+      copyright: 'Made by <a href="https://jumoo.co.uk">Jumoo</a>. Released under the <a href="https://github.com/Jumoo/uSync.Portal/blob/main/LICENSE">MPL-2.0</a> licence.',
     },
   },
 });

@@ -69,3 +69,5 @@ A portal is a small ASP.NET Core site you create from a `dotnet new` template an
 - Something not working, or an idea: [open an issue](https://github.com/Jumoo/uSync.Portal/issues).
 - A security problem: see the [security policy](https://github.com/Jumoo/uSync.Portal/blob/main/SECURITY.md). Please don't open an issue.
 - Working on the portal itself: see [CONTRIBUTING.md](https://github.com/Jumoo/uSync.Portal/blob/main/CONTRIBUTING.md).
+
+uSync.Portal is open source under the [Mozilla Public License 2.0](https://github.com/Jumoo/uSync.Portal/blob/main/LICENSE).

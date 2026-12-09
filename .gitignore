@@ -16,3 +16,6 @@ src/*/wwwroot/*.js
 # the docs site (npm run docs:build)
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+# the dev host's own sites (see CONTRIBUTING.md): replaces server/sites.json when it's there
+server/sites.local.json
+server/local-secrets.json

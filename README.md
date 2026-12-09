@@ -65,3 +65,7 @@ The [docs](docs/index.md) cover setting up sites, every setting, sign-in, deploy
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to build the portal from source. Report security problems privately, as [SECURITY.md](SECURITY.md) describes, not in a public issue.
+
+## Licence
+
+uSync.Portal is open source under the [Mozilla Public License 2.0](LICENSE).

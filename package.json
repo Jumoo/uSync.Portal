@@ -17,7 +17,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MPL-2.0",
   "type": "module",
   "devDependencies": {
     "typescript": "^7.0.2",
