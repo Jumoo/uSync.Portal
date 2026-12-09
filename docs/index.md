@@ -39,9 +39,10 @@ features:
     linkText: Security model
 ---
 
-<span class="jumoo-tag">Experimental</span>
-
-uSync.Portal has no release yet. Settings and packages may change before the first one.
+<div class="jumoo-banner">
+  <span class="jumoo-tag">Experimental</span>
+  <p><strong>uSync.Portal has no release yet.</strong> Settings and packages may change before the first one, so try it on test sites first.</p>
+</div>
 
 ![The uSync.Portal dashboard](/images/portal.png)
 
