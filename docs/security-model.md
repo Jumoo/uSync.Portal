@@ -1,6 +1,6 @@
 # Security model
 
-The portal holds API secrets for every site it lists, and can change those sites. This page explains what it does to keep that safe, and what's left to you. To report a problem, see [SECURITY.md](../SECURITY.md).
+The portal holds API secrets for every site it lists, and can change those sites. This page explains what it does to keep that safe, and what's left to you. To report a problem, see [SECURITY.md](https://github.com/Jumoo/uSync.Portal/blob/main/SECURITY.md).
 
 ## Secrets stay on the server
 

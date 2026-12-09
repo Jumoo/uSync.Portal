@@ -13,3 +13,6 @@ publish/
 .vscode/
 # component views, built into each component's wwwroot by its csproj
 src/*/wwwroot/*.js
+# the docs site (npm run docs:build)
+docs/.vitepress/cache/
+docs/.vitepress/dist/

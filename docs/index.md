@@ -1,42 +1,51 @@
 ---
+layout: home
 title: uSync.Portal
+
+hero:
+  name: uSync.Portal
+  text: One dashboard for all your Umbraco sites
+  tagline: Check every site's health, and rebuild indexes, run health checks, read logs, run uSync and Publisher, and start deploys, without opening each backoffice.
+  image:
+    src: /usync-badge.svg
+    alt: ''
+  actions:
+    - theme: brand
+      text: Get started
+      link: /getting-started
+    - theme: alt
+      text: Set up a site
+      link: /umbraco-sites
+    - theme: alt
+      text: GitHub
+      link: https://github.com/Jumoo/uSync.Portal
+
+features:
+  - title: Every site in one place
+    details: List your sites in sites.json and see their status, version and home page at a glance. Umbraco v17+ sites get the most views, but any web site can be listed.
+    link: /sites
+    linkText: Sites
+  - title: Umbraco and uSync tools
+    details: Rebuild Examine indexes and the published cache, run health checks, read logs, and run uSync reports, imports, exports and Publisher pushes.
+    link: /features
+    linkText: Features
+  - title: Deploys you can trust
+    details: See which commit each site runs, start GitHub Actions or Azure DevOps deploys, and promote branches by fast-forward only.
+    link: /deploys
+    linkText: Deploys
+  - title: Secrets stay on the server
+    details: The portal signs in to each site as an API User. The browser never sees a secret, and every change is written to the log with who made it.
+    link: /security-model
+    linkText: Security model
 ---
 
-# uSync.Portal
+<span class="jumoo-tag">Experimental</span>
 
-uSync.Portal is one dashboard for several sites. You list the sites in a config file, and the portal shows each one's health and lets you work on it without opening its backoffice: rebuild indexes and caches, run health checks, read logs, run uSync reports, imports and exports, push and pull with uSync.Complete Publisher, start deploys, and start, stop or recycle sites in IIS.
+uSync.Portal has no release yet. Settings and packages may change before the first one.
 
-It's built for Umbraco v17+ sites, which it calls through the Management API as an API User. Any other web site can be listed too, with a smaller set of views.
+![The uSync.Portal dashboard](/images/portal.png)
 
-![The uSync.Portal dashboard](images/portal.png)
-
-A portal is a small ASP.NET Core site you create from a `dotnet new` template and host yourself, on IIS, App Service, a container or any .NET 10 host. The sites' API secrets are kept on the portal's server and never reach the browser.
-
-> **Experimental.** uSync.Portal has no release yet. Settings and packages may change before the first one.
-
-## Contents
-
-### Get started
-
-- [Getting started](getting-started.md): create a portal, add a site, run it.
-- [Setting up an Umbraco site](umbraco-sites.md): the API User the portal signs in as, and the site agent.
-
-### Configure
-
-- [Sites](sites.md): `sites.json`, site types, credentials and endpoints.
-- [Features](features.md): the views each site can have, and what they need.
-- [Deploys](deploys.md): GitHub Actions and Azure DevOps deploys, promoting branches, showing what a site runs.
-- [Sign-in](sign-in.md): sign-in providers, access rules and sessions.
-- [Settings](settings.md): every `appsettings.json` setting, branding and the settings schemas.
-
-### Run
-
-- [Hosting](hosting.md): publishing, IIS, App Service, containers, HTTPS and thumbnails.
-- [Security model](security-model.md): what the portal protects, and how.
-
-### Extend
-
-- [Writing components](extending.md): add your own views, endpoints, site types and deploy providers.
+A portal is a small ASP.NET Core site you create from a `dotnet new` template and host yourself, on IIS, App Service, a container or any .NET 10 host. It calls each Umbraco site's Management API as an API User, so it can only do what you let that user do.
 
 ## Packages
 
@@ -57,5 +66,5 @@ A portal is a small ASP.NET Core site you create from a `dotnet new` template an
 ## Help
 
 - Something not working, or an idea: [open an issue](https://github.com/Jumoo/uSync.Portal/issues).
-- A security problem: see [SECURITY.md](../SECURITY.md). Please don't open an issue.
-- Working on the portal itself: see [CONTRIBUTING.md](../CONTRIBUTING.md).
+- A security problem: see the [security policy](https://github.com/Jumoo/uSync.Portal/blob/main/SECURITY.md). Please don't open an issue.
+- Working on the portal itself: see [CONTRIBUTING.md](https://github.com/Jumoo/uSync.Portal/blob/main/CONTRIBUTING.md).
