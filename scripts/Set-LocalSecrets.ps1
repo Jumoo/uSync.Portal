@@ -3,13 +3,15 @@
 # (UMBRACO_CLIENT_SECRET=...). Which file belongs to which site comes from
 # server/local-secrets.json, which is git-ignored too:
 #
-#   { "my-site": "C:\\path\\to\\MySite\\.env" }
+#   { "my-site": "C:/path/to/MySite/.env" }
 #
 # Sites whose file doesn't exist yet are skipped. Secrets go through stdin, never the command
 # line, and are never printed. Dev only.
 param(
     [string]$Map = (Join-Path $PSScriptRoot '..' 'server' 'local-secrets.json')
 )
+
+$ErrorActionPreference = 'Stop'
 
 if (-not (Test-Path -LiteralPath $Map)) {
     throw "No $Map. Create it with each site id and the path to its .env file (see this script's header)."

@@ -52,7 +52,7 @@ Copy-Item server/sites.json server/sites.local.json
 dotnet user-secrets set "SiteSecrets:<id>" "<secret>" --project server
 ```
 
-If your test sites keep their client secret in a `.env` file (`UMBRACO_CLIENT_SECRET=...`), list each site's file in `server/local-secrets.json` (also git-ignored), as `{ "<id>": "<path to .env>" }`, and `npm run secrets` copies them all into user secrets.
+If your test sites keep their client secret in a `.env` file (`UMBRACO_CLIENT_SECRET=...`), list each site's file in `server/local-secrets.json` (also git-ignored), as `{ "<id>": "C:/path/to/site/.env" }`, and `npm run secrets` copies them all into user secrets.
 
 To run it as one app on http://localhost:5080:
 
