@@ -74,6 +74,28 @@ npm run app
 
 A new setting goes in the schemas in `src/uSync.Portal/schema` too, with a description. The shipped settings files have no comments, so the schema is where people read about a setting. Add it to [docs/settings.md](docs/settings.md) or [docs/sites.md](docs/sites.md) as well.
 
+## Nightly builds
+
+The Prerelease workflow builds `main` and pushes every package to the Jumoo nightly feed. Nightlies are versioned `{VersionPrefix}-prerelease.{run}`, where `VersionPrefix` comes from `Version.props`. After each release, bump `Version.props` past the version just released, so nightlies sort above it.
+
+To try one, add the feed:
+
+```powershell
+dotnet nuget add source https://nightly.jumoo.uk/index.json -n "Jumoo Nightly"
+```
+
+Then install the template at a nightly version:
+
+```powershell
+dotnet new install uSync.Portal.Templates::0.1.1-prerelease.<run>
+```
+
+While the feed is configured, NuGet picks the highest version across all your sources, so an unpinned install or `dotnet add package --prerelease` may pick a nightly over the latest release. Remove the source when you're done:
+
+```powershell
+dotnet nuget remove source "Jumoo Nightly"
+```
+
 ## Packing locally
 
 `npm run pack:local` packs every package, the template included, into `artifacts/nupkg` with a version like `0.1.0-local.<timestamp>`. Nothing is published.
