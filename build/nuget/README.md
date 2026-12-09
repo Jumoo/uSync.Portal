@@ -13,7 +13,7 @@ It's built for Umbraco v17+ sites, but any web site can be listed too.
 Install the template and create a portal:
 
 ```
-dotnet new install uSync.Portal.Templates
+dotnet new install uSync.Portal.Templates@0.1.0-alpha
 dotnet new usync-portal -n MyPortal
 ```
 
