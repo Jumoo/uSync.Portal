@@ -4,8 +4,9 @@ name: Docs
 # main, or by hand from the Actions tab. Pull requests only build it, so a broken link or page
 # fails the check before it merges.
 #
-# One-off setup: Settings > Pages > Source: GitHub Actions. For a custom domain later, add it
-# there and set DOCS_BASE to "/" below, so the site is served from the root.
+# Served at https://portal.jumoo.co.uk (Settings > Pages: Source GitHub Actions, custom domain
+# portal.jumoo.co.uk), from the root. Without a custom domain the site would be at
+# /uSync.Portal/: set DOCS_BASE to that on the build step.
 
 on:
   push:
@@ -39,8 +40,6 @@ jobs:
       - run: npm ci
 
       - run: npm run docs:build
-        env:
-          DOCS_BASE: /uSync.Portal/
 
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'

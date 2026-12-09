@@ -1,9 +1,9 @@
 import { defineConfig } from 'vitepress';
 
 // The docs site. `npm run docs:dev` to work on it, `npm run docs:build` to build it into
-// docs/.vitepress/dist. GitHub Pages serves it at /uSync.Portal/; set DOCS_BASE=/ for a custom
-// domain (docs.example.com), where the site is at the root.
-const base = process.env.DOCS_BASE ?? '/uSync.Portal/';
+// docs/.vitepress/dist. GitHub Pages serves it at the root of https://portal.jumoo.co.uk. Set
+// DOCS_BASE (e.g. /uSync.Portal/) only to serve it from a sub-path instead.
+const base = process.env.DOCS_BASE ?? '/';
 
 export default defineConfig({
   title: 'uSync.Portal',
@@ -14,6 +14,7 @@ export default defineConfig({
   // the docs give local addresses (https://localhost:7080) to open, not pages on this site.
   ignoreDeadLinks: 'localhostLinks',
   lastUpdated: true,
+  sitemap: { hostname: 'https://portal.jumoo.co.uk' },
 
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}usync-badge.svg` }],
