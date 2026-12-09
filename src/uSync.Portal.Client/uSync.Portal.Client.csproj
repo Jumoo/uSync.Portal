@@ -25,7 +25,8 @@
     <ClientSource Include="$(RepoRoot)/vite.config.ts;$(RepoRoot)/tsconfig.json;$(RepoRoot)/package.json" />
   </ItemGroup>
   <Target Name="BuildPortalApp" BeforeTargets="AssignTargetPaths" Inputs="@(ClientSource)" Outputs="$(ClientOutput)" Condition="'$(SkipFrontEnd)' != 'true'">
-    <Exec Command="npm ci" WorkingDirectory="$(RepoRoot)" Condition="!Exists('$(RepoRoot)/node_modules')" />
+    <!-- once per build, shared with the other front-end projects (see build/NpmInstall.proj) -->
+    <MSBuild Projects="$(RepoRoot)/build/NpmInstall.proj" Targets="Install" RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained" />
     <Exec Command="npm run build" WorkingDirectory="$(RepoRoot)" />
     <!--
       Vite empties wwwroot and the bundle names carry a hash: list the files again.
