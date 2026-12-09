@@ -10,6 +10,7 @@
     <PackageProjectUrl>https://github.com/Jumoo/uSync.Portal</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Jumoo/uSync.Portal</RepositoryUrl>
     <PackageTags>uSync;Umbraco;portal;dashboard</PackageTags>
+    <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

@@ -42,11 +42,17 @@ dotnet test uSync.Portal.slnx
 
 ## Running the dev host
 
-`server/` is a portal site that references the projects directly. Its `sites.json` lists a local test pair of Umbraco sites; change it to your own, and set each site's secret:
+`server/` is a portal site that references the projects directly. Its `sites.json` is an example. For your own test sites, copy it to `server/sites.local.json`, which git ignores and the dev host reads in place of `sites.json`, and set each site's secret:
+
+```powershell
+Copy-Item server/sites.json server/sites.local.json
+```
 
 ```powershell
 dotnet user-secrets set "SiteSecrets:<id>" "<secret>" --project server
 ```
+
+If your test sites keep their client secret in a `.env` file (`UMBRACO_CLIENT_SECRET=...`), list each site's file in `server/local-secrets.json` (also git-ignored), as `{ "<id>": "C:/path/to/site/.env" }`, and `npm run secrets` copies them all into user secrets.
 
 To run it as one app on http://localhost:5080:
 

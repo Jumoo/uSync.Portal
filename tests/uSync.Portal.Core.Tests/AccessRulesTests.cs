@@ -50,50 +50,50 @@ public class AccessRulesTests
     [Fact]
     public void EmailDomain_needs_a_verified_email()
     {
-        var settings = Settings([.. Google, ("Auth:Access:0:Provider", "google"), ("Auth:Access:0:EmailDomain", "jumoo.co.uk")]);
+        var settings = Settings([.. Google, ("Auth:Access:0:Provider", "google"), ("Auth:Access:0:EmailDomain", "example.com")]);
 
-        Assert.True(Allowed(settings, "google", Oidc(settings, "google", ("sub", "1"), ("email", "kev@jumoo.co.uk"), ("email_verified", "true"))));
-        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("sub", "1"), ("email", "kev@jumoo.co.uk"))));
-        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("sub", "1"), ("email", "kev@jumoo.co.uk"), ("email_verified", "false"))));
+        Assert.True(Allowed(settings, "google", Oidc(settings, "google", ("sub", "1"), ("email", "sam@example.com"), ("email_verified", "true"))));
+        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("sub", "1"), ("email", "sam@example.com"))));
+        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("sub", "1"), ("email", "sam@example.com"), ("email_verified", "false"))));
     }
 
     [Fact]
     public void EmailDomain_is_exact()
     {
-        var settings = Settings([.. Google, ("Auth:Access:0:Provider", "google"), ("Auth:Access:0:EmailDomain", "jumoo.co.uk")]);
+        var settings = Settings([.. Google, ("Auth:Access:0:Provider", "google"), ("Auth:Access:0:EmailDomain", "example.com")]);
 
-        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("email", "x@evil-jumoo.co.uk"), ("email_verified", "True"))));
-        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("email", "x@jumoo.co.uk.evil.com"), ("email_verified", "True"))));
-        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("email", "x@sub.jumoo.co.uk"), ("email_verified", "True"))));
-        Assert.True(Allowed(settings, "google", Oidc(settings, "google", ("email", "x@JUMOO.co.uk"), ("email_verified", "True"))));
+        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("email", "x@evil-example.com"), ("email_verified", "True"))));
+        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("email", "x@example.com.evil.com"), ("email_verified", "True"))));
+        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("email", "x@sub.example.com"), ("email_verified", "True"))));
+        Assert.True(Allowed(settings, "google", Oidc(settings, "google", ("email", "x@EXAMPLE.com"), ("email_verified", "True"))));
     }
 
     [Fact]
     public void TrustEmail_counts_an_unflagged_email()
     {
         var settings = Settings([.. Google, ("Auth:Providers:google:TrustEmail", "true"),
-            ("Auth:Access:0:Provider", "google"), ("Auth:Access:0:Email", "kev@jumoo.co.uk")]);
+            ("Auth:Access:0:Provider", "google"), ("Auth:Access:0:Email", "sam@example.com")]);
 
-        Assert.True(Allowed(settings, "google", Oidc(settings, "google", ("email", "kev@jumoo.co.uk"))));
+        Assert.True(Allowed(settings, "google", Oidc(settings, "google", ("email", "sam@example.com"))));
     }
 
     [Fact]
     public void A_rule_only_trusts_its_own_provider()
     {
-        var settings = Settings([.. Google, .. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:User", "kevinjump")]);
+        var settings = Settings([.. Google, .. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:User", "samexample")]);
 
-        Assert.True(Allowed(settings, "github", GitHubUser(settings, "KevinJump", "42")));
-        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("preferred_username", "kevinjump"))));
+        Assert.True(Allowed(settings, "github", GitHubUser(settings, "SamExample", "42")));
+        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("preferred_username", "samexample"))));
     }
 
     [Fact]
     public void Every_condition_in_a_rule_must_match()
     {
         var settings = Settings([.. Google, ("Auth:Access:0:Provider", "google"),
-            ("Auth:Access:0:Tenant", "t1"), ("Auth:Access:0:EmailDomain", "jumoo.co.uk")]);
+            ("Auth:Access:0:Tenant", "t1"), ("Auth:Access:0:EmailDomain", "example.com")]);
 
-        Assert.True(Allowed(settings, "google", Oidc(settings, "google", ("tid", "t1"), ("email", "a@jumoo.co.uk"), ("email_verified", "true"))));
-        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("tid", "t2"), ("email", "a@jumoo.co.uk"), ("email_verified", "true"))));
+        Assert.True(Allowed(settings, "google", Oidc(settings, "google", ("tid", "t1"), ("email", "a@example.com"), ("email_verified", "true"))));
+        Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("tid", "t2"), ("email", "a@example.com"), ("email_verified", "true"))));
         Assert.False(Allowed(settings, "google", Oidc(settings, "google", ("tid", "t1"))));
     }
 
@@ -122,15 +122,15 @@ public class AccessRulesTests
         var settings = Settings(
             ("Auth:GitHub:ClientId", "id"), ("Auth:GitHub:ClientSecret", "secret"),
             ("Auth:Oidc:Authority", "https://login.microsoftonline.com/t/v2.0"), ("Auth:Oidc:ClientId", "id"),
-            ("Auth:Admins:0", "github:KevinJump"), ("Auth:Admins:1", "oidc:kev@jumoo.co.uk"));
+            ("Auth:Admins:0", "github:SamExample"), ("Auth:Admins:1", "oidc:sam@example.com"));
 
         Assert.Equal(["github", "oidc"], settings.Providers.Select(p => p.Key));
         Assert.Equal("/signin-github", settings.Find("github")!.Callback);
         Assert.Equal("/signin-oidc", settings.Find("oidc")!.Callback);
-        Assert.True(Allowed(settings, "github", GitHubUser(settings, "kevinjump", "1")));
+        Assert.True(Allowed(settings, "github", GitHubUser(settings, "samexample", "1")));
         // an address in Auth:Admins is a verified email, not a username anyone could pick.
-        Assert.False(Allowed(settings, "oidc", Oidc(settings, "oidc", ("preferred_username", "kev@jumoo.co.uk"))));
-        Assert.True(Allowed(settings, "oidc", Oidc(settings, "oidc", ("email", "kev@jumoo.co.uk"), ("email_verified", "true"))));
+        Assert.False(Allowed(settings, "oidc", Oidc(settings, "oidc", ("preferred_username", "sam@example.com"))));
+        Assert.True(Allowed(settings, "oidc", Oidc(settings, "oidc", ("email", "sam@example.com"), ("email_verified", "true"))));
     }
 
     [Fact]
@@ -138,9 +138,9 @@ public class AccessRulesTests
     {
         var settings = Settings(
             ("Auth:Oidc:Authority", "https://login.microsoftonline.com/t/v2.0"), ("Auth:Oidc:ClientId", "id"), ("Auth:Oidc:TrustUsername", "true"),
-            ("Auth:Admins:0", "oidc:kev@jumoo.co.uk"));
+            ("Auth:Admins:0", "oidc:sam@example.com"));
 
-        Assert.True(Allowed(settings, "oidc", Oidc(settings, "oidc", ("preferred_username", "kev@jumoo.co.uk"))));
+        Assert.True(Allowed(settings, "oidc", Oidc(settings, "oidc", ("preferred_username", "sam@example.com"))));
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public class AccessRulesTests
 
     [Theory]
     [InlineData("Auth:Access:0:Anyone", "true")]
-    [InlineData("Auth:Access:0:EmailDomain", "jumoo.co.uk")]
+    [InlineData("Auth:Access:0:EmailDomain", "example.com")]
     public void Multi_tenant_entra_rules_need_a_tenant_or_subject(string key, string value)
     {
         var error = Assert.Throws<InvalidOperationException>(() => Settings([.. EntraCommon, ("Auth:Access:0:Provider", "ms"), (key, value)]));
@@ -177,7 +177,7 @@ public class AccessRulesTests
 
     [Fact]
     public void Multi_tenant_entra_rules_with_a_tenant_are_fine()
-        => Settings([.. EntraCommon, ("Auth:Access:0:Provider", "ms"), ("Auth:Access:0:EmailDomain", "jumoo.co.uk"), ("Auth:Access:0:Tenant", "t1")]);
+        => Settings([.. EntraCommon, ("Auth:Access:0:Provider", "ms"), ("Auth:Access:0:EmailDomain", "example.com"), ("Auth:Access:0:Tenant", "t1")]);
 
     [Theory]
     [InlineData("TrustEmail")]
@@ -236,7 +236,7 @@ public class AccessRulesTests
     public void GitHub_rules_cannot_use_email()
     {
         var error = Assert.Throws<InvalidOperationException>(() => Settings([.. GitHub,
-            ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:EmailDomain", "jumoo.co.uk")]));
+            ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:EmailDomain", "example.com")]));
         Assert.Contains("no verified email", error.Message);
     }
 

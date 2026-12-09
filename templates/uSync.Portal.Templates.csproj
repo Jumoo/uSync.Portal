@@ -15,6 +15,7 @@
     <PackageTags>dotnet-new;templates;uSync;Umbraco;portal</PackageTags>
     <PackageProjectUrl>https://github.com/Jumoo/uSync.Portal</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Jumoo/uSync.Portal</RepositoryUrl>
+    <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
 
     <TargetFramework>net10.0</TargetFramework>
     <IncludeBuildOutput>false</IncludeBuildOutput>

@@ -46,7 +46,7 @@ public class AzureDevOpsDeployProviderTests
 
     private static string Commit(string sha, string message = "Article: describe the title\n\nmore detail") => $$"""
         { "commitId": "{{sha}}", "comment": {{System.Text.Json.JsonSerializer.Serialize(message)}},
-          "author": { "name": "Kevin Jump", "date": "2026-12-08T14:17:34Z" },
+          "author": { "name": "Sam Example", "date": "2026-12-08T14:17:34Z" },
           "remoteUrl": "https://dev.azure.com/jumoo/Sites/_git/my-site/commit/{{sha}}" }
         """;
 
@@ -61,7 +61,7 @@ public class AzureDevOpsDeployProviderTests
         Assert.True(head.IsSuccess);
         Assert.Equal(New, head.Value!.Sha);
         Assert.Equal("Article: describe the title", head.Value.Message);
-        Assert.Equal("Kevin Jump", head.Value.Author);
+        Assert.Equal("Sam Example", head.Value.Author);
         Assert.Equal($"https://dev.azure.com/jumoo/Sites/_git/my-site/commit/{New}", head.Value.Url);
 
         var request = stub.Requests.Single();
@@ -138,10 +138,10 @@ public class AzureDevOpsDeployProviderTests
         stub.On("/_apis/build/builds?", """
             { "value": [
               { "id": 501, "buildNumber": "20261208.3", "status": "completed", "result": "succeeded", "sourceVersion": "2222222abc",
-                "queueTime": "2026-12-08T15:00:00Z", "requestedFor": { "displayName": "Kevin Jump" },
+                "queueTime": "2026-12-08T15:00:00Z", "requestedFor": { "displayName": "Sam Example" },
                 "_links": { "web": { "href": "https://dev.azure.com/jumoo/Sites/_build/results?buildId=501" } } },
               { "id": 500, "buildNumber": "20261208.2", "status": "inProgress", "result": null, "sourceVersion": "1111111abc",
-                "queueTime": "2026-12-08T14:00:00Z", "requestedFor": { "displayName": "Kevin Jump" }, "_links": {} }
+                "queueTime": "2026-12-08T14:00:00Z", "requestedFor": { "displayName": "Sam Example" }, "_links": {} }
             ] }
             """);
 
