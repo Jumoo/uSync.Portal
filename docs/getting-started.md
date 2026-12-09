@@ -17,14 +17,6 @@ dotnet new install uSync.Portal.Templates
 
 The [releases page](https://github.com/Jumoo/uSync.Portal/releases) lists what's in each one. The project the template creates references the same version of `uSync.Portal`.
 
-To try a build from `main` before it's released, add the Jumoo nightly feed and install from it:
-
-```powershell
-dotnet nuget add source https://nightly.jumoo.uk/index.json -n "Jumoo Nightly"
-```
-
-Or build the packages yourself: see [Packing locally](https://github.com/Jumoo/uSync.Portal/blob/main/CONTRIBUTING.md#packing-locally).
-
 ## 2. Create the portal
 
 ```powershell
