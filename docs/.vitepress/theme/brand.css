@@ -224,16 +224,39 @@
   border-radius: 28px;
 }
 
-/* the one orange accent on the home page: the experimental tag */
+/* the one orange accent on the home page: the experimental banner */
+.jumoo-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem 1.25rem;
+  flex-wrap: wrap;
+  margin: 0 0 2rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--jumoo-orange);
+  border-left-width: 6px;
+  border-radius: 10px;
+  background: var(--jumoo-orange-wash);
+  box-shadow: var(--jumoo-shadow);
+}
+
+.vp-doc .jumoo-banner p {
+  flex: 1 1 20rem;
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  color: var(--jumoo-ink);
+}
+
 .jumoo-tag {
   display: inline-block;
-  padding: 0.1rem 0.6rem;
+  padding: 0.35rem 0.9rem;
   border-radius: 999px;
-  background: var(--jumoo-orange-wash);
-  color: var(--jumoo-orange-ink);
+  /* the darker orange in both modes: white on it is 5.5:1, on the brighter orange only 3.6:1 */
+  background: #b4460f;
+  color: #ffffff;
   font-family: var(--jumoo-font-heading);
-  font-weight: 600;
-  font-size: 0.78rem;
+  font-weight: 700;
+  font-size: 0.95rem;
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
