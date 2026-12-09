@@ -1,0 +1,58 @@
+name: Release to NuGet
+
+# Pushing a version tag releases every package in the solution at that version:
+#
+#   git tag v0.1.0 && git push origin v0.1.0
+#
+# The shared workflow in Jumoo/workflows (.github/workflows/release.yml) checks the tag is on
+# main, builds, tests, packs, writes the CycloneDX SBOMs (EU CRA) and attaches them to the
+# GitHub release. The publish job below then pushes to nuget.org. Run this by hand for a
+# rehearsal that builds exactly as a release does and publishes nothing; /release does that
+# before tagging. Change the steps in Jumoo/workflows, not here. Its README lists every input.
+#
+# The version comes from the tag; Version.props only versions local packs (scripts/Pack-Local.ps1).
+# Build inputs match prerelease.yml: see the note there on why this repo isn't the template.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: Jumoo/workflows/.github/workflows/release.yml@v1
+    permissions:
+      contents: write # attach the SBOMs to the GitHub release
+      id-token: write # npm trusted publishing (none here, but the shared job asks for it)
+    with:
+      projects: ./uSync.Portal.slnx
+      pack_projects: ./uSync.Portal.slnx
+      expected_packages: 13
+      test_projects: ./uSync.Portal.slnx
+      setup_node: true
+      locked_mode: false
+
+  # Here, not in the shared workflow: NuGet trusted publishing only accepts a token from a job
+  # in this repo's release.yml, running in the `nuget` environment the nuget.org policy names.
+  # Don't rename the environment without updating the policy. Publishing to NuGet can't be
+  # undone: a version can be unlisted, never replaced.
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      id-token: write
+    steps:
+      - uses: Jumoo/workflows/.github/actions/nuget-push@v1
+        with:
+          artifact: ${{ needs.build.outputs.artifact }}
+          user: ${{ vars.NUGET_USER || 'Jumoo' }}

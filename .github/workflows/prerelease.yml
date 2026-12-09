@@ -1,0 +1,43 @@
+name: Prerelease
+
+# Builds this branch as {next patch after the last release tag}-prerelease.{run} (0.1.0 until
+# the first release is tagged) and pushes every package to nightly.jumoo.uk. Run it with
+# /pre-release or from the Actions tab; untick "publish" for a dry run that only builds and packs.
+#
+# The steps live in Jumoo/workflows (.github/workflows/prerelease.yml), shared by every
+# package repo. Change them there, not here. Its README lists every input.
+#
+# Not an Umbraco package, so it differs from the template: the whole solution is built and
+# packed (13 packages: the portal, its components, the site agents and the dotnet new template),
+# and there's no client folder - each csproj builds its own front end with npm, so Node is set
+# up and the csproj does the rest.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Push to the nightly feed (off = build and pack only)
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  prerelease:
+    uses: Jumoo/workflows/.github/workflows/prerelease.yml@v1
+    secrets: inherit # NIGHTLY_FEED_PAT and the R2_* feed secrets
+    with:
+      publish: ${{ inputs.publish }}
+      projects: ./uSync.Portal.slnx
+      pack_projects: ./uSync.Portal.slnx
+      # a package added to or dropped from the solution should be a deliberate change here too
+      expected_packages: 13
+      test_projects: ./uSync.Portal.slnx
+      setup_node: true
+      locked_mode: false
+      first_version: 0.1.0
