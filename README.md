@@ -14,10 +14,10 @@ It's built for Umbraco v17+ sites, but any web site can be listed too.
 You need the .NET 10 SDK. Install the template, then create a portal:
 
 ```powershell
-dotnet new install uSync.Portal.Templates
+dotnet new install uSync.Portal.Templates@0.1.0-alpha
 ```
 
-With no stable release yet, this installs the latest pre-release. The [releases page](https://github.com/Jumoo/uSync.Portal/releases) lists what's in each one.
+With no stable release yet, you need to give the version, because `dotnet new install` doesn't pick a pre-release on its own. The [releases page](https://github.com/Jumoo/uSync.Portal/releases) lists the latest version and what's in each one.
 
 ```powershell
 dotnet new usync-portal -n MyPortal
