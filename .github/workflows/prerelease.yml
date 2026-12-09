@@ -1,7 +1,9 @@
 name: Prerelease
 
-# Builds this branch as {next patch after the last release tag}-prerelease.{run} (0.1.0 until
-# the first release is tagged) and pushes every package to nightly.jumoo.uk. Run it with
+# Builds this branch as {VersionPrefix from Version.props}-prerelease.{run} and pushes every
+# package to nightly.jumoo.uk. Not the shared default of "next patch after the last release
+# tag": that ignores pre-release tags such as v0.1.0-alpha, so nightlies came out as
+# 0.1.0-prerelease.N, which NuGet sorts above 0.1.0-alpha. Bump Version.props after a release. Run it with
 # /pre-release or from the Actions tab; untick "publish" for a dry run that only builds and packs.
 #
 # The steps live in Jumoo/workflows (.github/workflows/prerelease.yml), shared by every
@@ -40,4 +42,4 @@ jobs:
       test_projects: ./uSync.Portal.slnx
       setup_node: true
       locked_mode: false
-      first_version: 0.1.0
+      version_prefix_project: ./src/uSync.Portal.Core/uSync.Portal.Core.csproj

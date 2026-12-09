@@ -10,7 +10,8 @@ name: Release to NuGet
 # rehearsal that builds exactly as a release does and publishes nothing; /release does that
 # before tagging. Change the steps in Jumoo/workflows, not here. Its README lists every input.
 #
-# The version comes from the tag; Version.props only versions local packs (scripts/Pack-Local.ps1).
+# The version comes from the tag. Version.props versions nightlies and local packs: bump it
+# past this release after tagging, so nightlies sort above it.
 # Build inputs match prerelease.yml: see the note there on why this repo isn't the template.
 
 on:

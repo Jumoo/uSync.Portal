@@ -1,9 +1,14 @@
 <Project>
   <!--
-    The one version of every uSync.Portal package, the template included. Test packs add a
-    prerelease suffix (a VersionSuffix such as local.1, see scripts/Pack-Local.ps1).
+    The next version of every uSync.Portal package, the template included. Nightly builds
+    (prerelease.yml) and local packs (scripts/Pack-Local.ps1) add a prerelease suffix to it.
+    A release takes its version from the tag instead.
+
+    After each release, set this past the version just released, so nightlies sort above it:
+    0.1.0-alpha shipped, so nightlies are 0.1.1-prerelease.N. The shared workflow can't work
+    this out from the tags while releases are pre-releases (it only reads x.y.z tags).
   -->
   <PropertyGroup>
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionPrefix>0.1.1</VersionPrefix>
   </PropertyGroup>
 </Project>
