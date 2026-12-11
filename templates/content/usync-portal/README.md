@@ -19,12 +19,12 @@ A [uSync.Portal](https://github.com/Jumoo/uSync.Portal) site: one dashboard for 
 2. Put each site's client secret in user secrets, under the name its `secretRef` gives. `Set-Secret.ps1` prompts for the value, so it stays out of your shell history:
 
    ```powershell
-   ./Set-Secret.ps1 SiteSecrets:my-site
+   ./Set-Secret.ps1 SiteSecrets:mySite
    ```
 
    Use `https` site URLs: when the portal requires HTTPS (everywhere but Development) it won't send a secret to a plain-HTTP site that isn't on the same machine.
 
-   On a server, use the `SiteSecrets__my-site` environment variable or a Key Vault secret `SiteSecrets--my-site`.
+   On a server, use the `SiteSecrets__mySite` environment variable or a Key Vault secret `SiteSecrets--mySite`.
 
 3. Sign-in: with no provider set up, Development offers a "Local developer" login for requests made directly from this machine. Anywhere else, add a provider and access rules under `Auth` in `appsettings.json`, with the client secret in user secrets:
 
@@ -86,7 +86,7 @@ docker run -p 8080:8080 portalsite
 In the container:
 
 - The portal listens on HTTP port 8080 and expects TLS to end in front of it (`ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, which App Service and Container Apps need).
-- There are no user secrets. Give the site secrets and sign-in settings as environment variables (`SiteSecrets__my-site`, `Auth__Providers__github__ClientSecret`) or from Key Vault.
+- There are no user secrets. Give the site secrets and sign-in settings as environment variables (`SiteSecrets__mySite`, `Auth__Providers__github__ClientSecret`) or from Key Vault.
 - The sign-in cookie's data protection keys live in the container, so a restart or redeploy signs everyone out, and a second instance can't read the first one's cookies. For more than a quick test, keep the keys somewhere shared (Azure Blob Storage with Key Vault, through `AddDataProtection()`).
 - `sites.json` is copied into the image, so rebuild after changing it, or mount your own over `/app/sites.json`.
 - Chromium runs without its sandbox (`Thumbnails__NoSandbox=true`), because containers don't allow the user namespaces it needs. It runs as the image's non-root user and only opens the sites in `sites.json`. Don't set this outside a container.

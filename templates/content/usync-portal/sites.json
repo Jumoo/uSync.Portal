@@ -7,7 +7,7 @@
       "group": "Example",
       "url": "https://localhost:44300",
       "clientId": "umbraco-back-office-portal",
-      "secretRef": "SiteSecrets:my-site",
+      "secretRef": "SiteSecrets:mySite",
       "features": [ "indexes", "cache", "health", "logs", "usync" ]
     }
   ]

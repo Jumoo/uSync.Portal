@@ -67,7 +67,7 @@ Add it to `sites.json`:
       "group": "Acme",
       "url": "https://www.acme.example",
       "clientId": "umbraco-back-office-portal",
-      "secretRef": "SiteSecrets:acme-live",
+      "secretRef": "SiteSecrets:acmeLive",
       "features": ["indexes", "cache", "health", "logs", "usync"]
     }
   ]
@@ -77,7 +77,7 @@ Add it to `sites.json`:
 Then store the client secret under the name in `secretRef`:
 
 ```powershell
-./Set-Secret.ps1 SiteSecrets:acme-live
+./Set-Secret.ps1 SiteSecrets:acmeLive
 ```
 
 `sites.json` never holds a secret. Changes to it apply without a restart.
