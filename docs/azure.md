@@ -26,7 +26,7 @@ $hostName = "$app.azurewebsites.net"
 
 F1 is enough to try the portal and to manage a few sites. Move to B1 when people rely on it: `az appservice plan update -g $rg -n $plan --sku B1`.
 
-On the built-in stack there's no browser, so the Info view shows "No preview" instead of a thumbnail. To get thumbnails, run the template's `Dockerfile` instead (see [Hosting](hosting.md#containers)).
+On the built-in stack there's no browser, so the Info view shows "No preview" instead of a thumbnail. To get thumbnails, run the portal as a container instead (see [Run it as a container](#run-it-as-a-container)).
 
 ## Create the web app
 
@@ -142,7 +142,47 @@ az webapp log tail -g $rg -n $app
 
 ## Restarts and sign-ins
 
-On the built-in stack, ASP.NET Core keeps its data protection keys in the app's `/home` storage, which App Service keeps across restarts and deploys and shares between instances. A restart, a redeploy or a scale-out doesn't sign anyone out, and there's nothing to set up. Deployment slots each have their own keys, so swapping slots signs everyone out.
+On the built-in stack, ASP.NET Core keeps its data protection keys in the app's `/home` storage, which App Service keeps across restarts and deploys and shares between instances. A restart, a redeploy or a scale-out doesn't sign anyone out, and there's nothing to set up. Deployment slots each have their own keys, so swapping slots signs everyone out. A container keeps its keys in the same place only with `WEBSITES_ENABLE_APP_SERVICE_STORAGE=true` (see [Run it as a container](#run-it-as-a-container)).
+
+## Run it as a container
+
+The template's `Dockerfile` adds Chromium, so a container gives you thumbnails. App Service pulls the image from a registry. These steps use the GitHub Container Registry with a private image, and they also work on the Free plan.
+
+Build the image and push it. Your `gh` sign-in needs the `write:packages` scope (`gh auth refresh -s write:packages`):
+
+```powershell
+$image = 'ghcr.io/acme/acme-portal:1'
+docker build -t $image .
+gh auth token | docker login ghcr.io -u <your GitHub user> --password-stdin
+docker push $image
+```
+
+Create the web app from the image in place of the `--runtime` one:
+
+```powershell
+az webapp create -g $rg -p $plan -n $app --container-image-name $image --container-registry-url https://ghcr.io --https-only true
+```
+
+App Service needs a token to pull a private image. Make a classic personal access token with only the `read:packages` scope, and enter it at the prompt, so it doesn't end up in your shell history:
+
+```powershell
+$t = Read-Host -AsSecureString "read:packages token"
+az webapp config appsettings set -g $rg -n $app --settings DOCKER_REGISTRY_SERVER_USERNAME=<your GitHub user> "DOCKER_REGISTRY_SERVER_PASSWORD=$([Net.NetworkCredential]::new('', $t).Password)" -o none
+Remove-Variable t
+```
+
+Then set these two, alongside the settings in [Set the app settings](#set-the-app-settings):
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| `WEBSITES_PORT` | `8080` | The port the portal listens on in the image |
+| `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `true` | Mounts the app's `/home` storage in the container, where the sign-in keys are kept. Without it, every restart signs everyone out |
+
+The image already sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, so you don't need to.
+
+To deploy a new version, push the image again and restart the app (`az webapp restart -g $rg -n $app`). `sites.json` is in the image, so rebuild after changing it.
+
+On F1, a thumbnail took about 40 seconds the first time and the next ones were quicker. Each one starts a browser, which counts against the plan's 60 CPU minutes a day, so move to B1 if people look at the Info view a lot.
 
 ## Reaching your sites
 

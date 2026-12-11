@@ -88,12 +88,14 @@ In the container:
 - There are no user secrets. Pass the secrets as environment variables (`SiteSecrets__acmeLive`, `Auth__Providers__github__ClientSecret`) or from Key Vault.
 - `sites.json` is copied into the image. Rebuild after changing it, or mount your own over `/app/sites.json`.
 - Chromium runs without its sandbox (`Thumbnails__NoSandbox=true`), because containers don't allow the user namespaces it needs. It runs as the image's non-root user and only opens the sites in `sites.json`. Don't set this outside a container.
-- Each screenshot starts a browser that needs about 200 to 300 MB while it runs. An App Service B1 plan or above is enough.
+- Each screenshot starts a browser that needs about 200 to 300 MB while it runs. It works on an App Service Free (F1) plan, but each one counts against F1's 60 CPU minutes a day (see [Azure App Service](azure.md#run-it-as-a-container)).
 - The restore reads packages from nuget.org. To build from a nightly or local feed, add a `NuGet.Config` next to the `Dockerfile` that points at it.
 
 ### Data protection keys
 
-The sign-in cookie is protected by ASP.NET Core's data protection keys. In a container they live in the container, so a restart or redeploy signs everyone out, and a second instance can't read the first one's cookies. For anything more than a quick test, keep the keys somewhere shared, such as Azure Blob Storage protected with Key Vault. See [Configure ASP.NET Core Data Protection](https://learn.microsoft.com/aspnet/core/security/data-protection/configuration/overview).
+The sign-in cookie is protected by ASP.NET Core's data protection keys. In a container they live in the container's own filesystem. `docker restart` keeps them, but removing the container, or deploying a new image, loses them and signs everyone out, and a second instance can't read the first one's cookies.
+
+On Docker, mount a volume over the key folder, `/home/app/.aspnet/DataProtection-Keys`. On App Service, set `WEBSITES_ENABLE_APP_SERVICE_STORAGE=true` and the keys go to the app's `/home` storage (see [Azure App Service](azure.md#run-it-as-a-container)). For several instances elsewhere, keep the keys somewhere shared, such as Azure Blob Storage protected with Key Vault. See [Configure ASP.NET Core Data Protection](https://learn.microsoft.com/aspnet/core/security/data-protection/configuration/overview).
 
 The same applies to a web farm. App Service's built-in stacks are the exception: there ASP.NET Core keeps the keys in the app's `/home` storage, which survives restarts and deploys and is shared between instances, so there's nothing to set up (see [Azure App Service](azure.md#restarts-and-sign-ins)).
 
