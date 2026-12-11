@@ -31,7 +31,7 @@ export default defineConfig({
 
     nav: [
       { text: 'Guide', link: '/getting-started', activeMatch: '^/(getting-started|umbraco-sites|sites|features|deploys|sign-in|settings)' },
-      { text: 'Hosting', link: '/hosting', activeMatch: '^/(hosting|security-model)' },
+      { text: 'Hosting', link: '/hosting', activeMatch: '^/(hosting|azure|security-model)' },
       { text: 'Extending', link: '/extending' },
       {
         text: 'More',
@@ -66,6 +66,7 @@ export default defineConfig({
         text: 'Run',
         items: [
           { text: 'Hosting', link: '/hosting' },
+          { text: 'Azure App Service', link: '/azure' },
           { text: 'Security model', link: '/security-model' },
         ],
       },

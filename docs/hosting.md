@@ -48,6 +48,8 @@ On your machine, `dotnet run` uses the `https` profile and the ASP.NET Core deve
 
 The [IIS feature](features.md#iis) needs the portal on the same Windows server as the sites it manages, running as an identity that can manage IIS.
 
+For a step-by-step setup on App Service on Linux, from creating the web app to signing in, see [Azure App Service](azure.md).
+
 ## Thumbnails
 
 The Info view shows a screenshot of each site's home page, taken by a headless Edge or Chrome on the portal's server. Where no browser can run, the view shows "No preview" and everything else works.
@@ -93,7 +95,7 @@ In the container:
 
 The sign-in cookie is protected by ASP.NET Core's data protection keys. In a container they live in the container, so a restart or redeploy signs everyone out, and a second instance can't read the first one's cookies. For anything more than a quick test, keep the keys somewhere shared, such as Azure Blob Storage protected with Key Vault. See [Configure ASP.NET Core Data Protection](https://learn.microsoft.com/aspnet/core/security/data-protection/configuration/overview).
 
-The same applies to a web farm, or App Service with more than one instance.
+The same applies to a web farm. App Service's built-in stacks are the exception: there ASP.NET Core keeps the keys in the app's `/home` storage, which survives restarts and deploys and is shared between instances, so there's nothing to set up (see [Azure App Service](azure.md#restarts-and-sign-ins)).
 
 ## Logs
 
