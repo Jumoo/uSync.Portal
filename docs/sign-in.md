@@ -76,6 +76,8 @@ A `Tenant` rule lets in everyone in your tenant. To let in only some of them, pi
 
 Either works on any Entra ID plan when you assign people one by one. Assigning a group, so that adding someone to the group lets them in, needs Microsoft Entra ID P1 or P2.
 
+Entra ID gives each app registration its own `sub` for the same person, so a `Subject` rule only works with the app it was copied from. If your portal on your machine and your hosted portal have separate app registrations, which they should, give each its own `Subject` rules, or use `Tenant` and `Role`, which are the same everywhere.
+
 A change to someone's assignment counts from their next sign-in. To take access away straight away, take them out of the rule as well, or change `Auth:SessionVersion`.
 
 ### Google
