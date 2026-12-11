@@ -2,10 +2,6 @@
 
 The portal comes as a ready-made container image, `ghcr.io/jumoo/usync-portal`. You don't need the .NET SDK or a project: you write your `sites.json`, put the sign-in settings and site secrets in an env file, and start it with Docker Compose. The image has every built-in feature, and Chromium for the home page thumbnails, for amd64 and arm64.
 
-::: info
-The first image comes with the release after 0.1.0-beta. Until then, build one from the template (see [Hosting](hosting.md#containers)).
-:::
-
 Use the [template](getting-started.md) instead if you want to add your own components or change the portal's code. The image can't take extra components.
 
 ## What you need
@@ -85,11 +81,11 @@ docker compose pull
 docker compose up -d
 ```
 
-To choose when you upgrade, pin a version in `compose.yaml` instead, such as `ghcr.io/jumoo/usync-portal:0.1.1`, and change it when you're ready. The [releases page](https://github.com/Jumoo/uSync.Portal/releases) says what's in each one.
+To choose when you upgrade, pin a version in `compose.yaml` instead, such as `ghcr.io/jumoo/usync-portal:0.1.1-beta`, and change it when you're ready. The [releases page](https://github.com/Jumoo/uSync.Portal/releases) says what's in each one.
 
 | Tag | Moves with |
 | --- | --- |
-| `<version>`, such as `0.1.1` | nothing: it's that release |
+| `<version>`, such as `0.1.1-beta` | nothing: it's that release |
 | `preview` | every pre-release |
 | `<major>.<minor>`, such as `1.0` | every stable release in that line |
 | `latest` | every stable release |
