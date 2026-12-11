@@ -5,10 +5,10 @@
     A release takes its version from the tag instead.
 
     After each release, set this past the version just released, so nightlies sort above it:
-    0.1.0-alpha shipped, so nightlies are 0.1.1-prerelease.N. The shared workflow can't work
+    0.1.1-beta shipped, so nightlies are 0.1.2-prerelease.N. The shared workflow can't work
     this out from the tags while releases are pre-releases (it only reads x.y.z tags).
   -->
   <PropertyGroup>
-    <VersionPrefix>0.1.1</VersionPrefix>
+    <VersionPrefix>0.1.2</VersionPrefix>
   </PropertyGroup>
 </Project>

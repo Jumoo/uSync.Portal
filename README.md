@@ -19,7 +19,7 @@ There's no database to set up. The portal is your `sites.json` and a few setting
 You need the .NET 10 SDK. Install the template, then create a portal:
 
 ```powershell
-dotnet new install uSync.Portal.Templates@0.1.0-beta
+dotnet new install uSync.Portal.Templates@0.1.1-beta
 ```
 
 With no stable release yet, you need to give the version, because `dotnet new install` doesn't pick a pre-release on its own. The [releases page](https://github.com/Jumoo/uSync.Portal/releases) lists the latest version and what's in each one.
