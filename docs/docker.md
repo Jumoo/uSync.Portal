@@ -45,6 +45,18 @@ The compose file runs two containers: the portal, and [Caddy](https://caddyserve
 
 Keep `.env` out of source control and readable only by you: it holds the secrets.
 
+## Sign-in settings
+
+Put the sign-in settings in `.env`, as environment variables: the providers, their secrets and the access rules. The example file has GitHub. For Entra ID, or both, see [As environment variables](sign-in.md#as-environment-variables). Every other setting on the [Sign-in](sign-in.md) page works the same way.
+
+After changing `.env`, apply it with:
+
+```sh
+docker compose up -d
+```
+
+That recreates the portal container with the new settings. `docker compose restart` doesn't: it restarts the container with the settings it already had.
+
 ## The config folder
 
 The portal reads its config from `/config`, which the compose file mounts from `./config`, read-only:
@@ -54,7 +66,7 @@ The portal reads its config from `/config`, which the compose file mounts from `
 | `sites.json` | Required. The sites. Edits apply without a restart. |
 | `appsettings.json` | Optional. Any of the [settings](settings.md), in the same layout as a portal's own `appsettings.json`. |
 
-Settings in `.env` win over `appsettings.json`. Keep secrets in `.env`, and use `appsettings.json` for longer settings, such as several [access rules](sign-in.md#access-rules) or the [brand](settings.md#name-and-icon).
+Settings in `.env` win over `appsettings.json`. Keep secrets in `.env`. `appsettings.json` suits longer settings such as the [brand](settings.md#name-and-icon), and access rules you want to change without recreating the container: rules in `/config/appsettings.json` apply as soon as you save the file.
 
 Setting names in `.env` use `__` for each level: `Auth:Providers:github:ClientId` is `Auth__Providers__github__ClientId`, and the first access rule's provider is `Auth__Access__0__Provider`.
 
