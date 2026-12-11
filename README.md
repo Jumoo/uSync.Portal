@@ -28,6 +28,8 @@ dotnet new usync-portal -n MyPortal
 
 The new project is a small ASP.NET Core site. The portal, its front end included, comes from the `uSync.Portal` NuGet package, so there's no front-end build.
 
+Or skip the project and run the ready-made Docker image, `ghcr.io/jumoo/usync-portal`, with your own `sites.json`: see [Docker](docs/docker.md).
+
 ## Configure
 
 1. In each Umbraco site, add an API User with a client credential whose id starts `umbraco-back-office-`. Put it in a user group with only the sections the portal needs. See [Setting up an Umbraco site](docs/umbraco-sites.md).

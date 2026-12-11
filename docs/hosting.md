@@ -44,7 +44,7 @@ On your machine, `dotnet run` uses the `https` profile and the ASP.NET Core deve
 | IIS, or a Windows server | Yes | Yes, with Edge or Chrome installed |
 | App Service on Windows | Yes | No: the sandbox doesn't let a browser run |
 | App Service on Linux (built-in .NET stack) | Yes | No: there's no browser in the image |
-| A Linux container (Web App for Containers, Container Apps, any Docker host) | Yes | Yes, with the template's `Dockerfile` |
+| A Linux container (Web App for Containers, Container Apps, any Docker host) | Yes | Yes, with the ready-made image or the template's `Dockerfile` |
 
 The [IIS feature](features.md#iis) needs the portal on the same Windows server as the sites it manages, running as an identity that can manage IIS.
 
@@ -71,6 +71,8 @@ To leave the picture out altogether, and never start a browser:
 For the IIS feature, run the app pool as an identity that can manage IIS.
 
 ## Containers
+
+To run the portal without building anything, use the ready-made image: see [Docker](docker.md). The rest of this section is about building your own image from a portal made from the template.
 
 The template's `Dockerfile` builds the portal on the .NET Alpine image and installs Chromium for thumbnails.
 

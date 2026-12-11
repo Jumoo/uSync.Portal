@@ -22,6 +22,8 @@ The `uSync.Portal` package copies the schemas into the project folder on each bu
 | --- | --- | --- | --- |
 | `Portal:UseHttps` | on outside Development | Redirects plain HTTP to HTTPS, sends HSTS, and makes the sign-in cookie HTTPS-only. | [Hosting](hosting.md#https) |
 | `Portal:Brand` | | The name and icon in the header. | [Name and icon](#name-and-icon) |
+| `Portal:ConfigPath` | the app's folder | A folder that holds `sites.json` and an optional `appsettings.json`. | [Docker](docker.md#the-config-folder) |
+| `Portal:KeysPath` | chosen by ASP.NET Core | A folder for the sign-in keys, so restarts and upgrades don't sign everyone out. | [Docker](docker.md#sign-in-keys) |
 | `Thumbnails:Enabled` | `true` | Takes a screenshot of each site's home page for the Info view. Applies without a restart. | [Hosting](hosting.md#thumbnails) |
 | `Thumbnails:BrowserPath` | Edge or Chrome's usual path | The browser that takes the screenshots. | [Hosting](hosting.md#thumbnails) |
 | `Thumbnails:NoSandbox` | `false` | Starts the browser without its sandbox. Containers only. | [Hosting](hosting.md#containers) |

@@ -57,3 +57,71 @@ jobs:
         with:
           artifact: ${{ needs.build.outputs.artifact }}
           user: ${{ vars.NUGET_USER || 'Jumoo' }}
+
+  # The ready-made container image (docker/Dockerfile), built from the packages the build job
+  # just made, so it holds exactly what went to nuget.org. A rehearsal builds it for both
+  # platforms and pushes nothing. A release pushes it only once the NuGet push has worked.
+  # Tags: the version, always. A stable release also moves major.minor and latest, and a
+  # pre-release moves preview, so a pre-release never moves a tag stable users follow.
+  image:
+    needs: [build, publish]
+    if: >-
+      always() && needs.build.result == 'success' &&
+      (needs.publish.result == 'success' || needs.build.outputs.publish != 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+      attestations: write
+      id-token: write # sign the build provenance attestation
+    env:
+      IMAGE: ghcr.io/jumoo/usync-portal
+      VERSION: ${{ needs.build.outputs.version }}
+      PUBLISH: ${{ needs.build.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: docker/packages
+
+      - name: Choose the tags
+        id: tags
+        run: |
+          tags="$IMAGE:$VERSION"
+          if [[ "$VERSION" != *-* ]]; then
+            tags="$tags,$IMAGE:${VERSION%.*},$IMAGE:latest"
+          else
+            tags="$tags,$IMAGE:preview"
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "Image tags: $tags"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: docker
+          platforms: linux/amd64,linux/arm64
+          build-args: PORTAL_VERSION=${{ env.VERSION }}
+          tags: ${{ steps.tags.outputs.tags }}
+          push: ${{ env.PUBLISH == 'true' }}
+          provenance: mode=max
+          sbom: true
+
+      - if: env.PUBLISH == 'true'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Jumoo/uSync.Portal/main/src/uSync.Portal/schema/sites-schema.json",
+  "sites": [
+    {
+      "id": "acme-live",
+      "name": "Acme (live)",
+      "group": "Acme",
+      "url": "https://www.acme.example",
+      "clientId": "umbraco-back-office-portal",
+      "secretRef": "SiteSecrets:acmeLive",
+      "features": [ "indexes", "cache", "health", "logs", "usync" ]
+    }
+  ]
+}
