@@ -85,8 +85,17 @@ public class AccessRule
     /// <summary>github: an organisation the user is an active member of. Adds the read:org scope.</summary>
     public string? Org { get; set; }
 
+    /// <summary>
+    ///  oidc: a value in the token's roles claim, such as an Entra ID app role assigned to the
+    ///  person (or to a group they're in) on the portal's app registration.
+    /// </summary>
+    public string? Role { get; set; }
+
+    /// <summary>github: a team the user is a member of, as org/team-slug. Adds the read:org scope.</summary>
+    public string? Team { get; set; }
+
     internal bool HasCondition => User is not null || Subject is not null || Email is not null
-        || EmailDomain is not null || Tenant is not null || Org is not null;
+        || EmailDomain is not null || Tenant is not null || Org is not null || Role is not null || Team is not null;
 
     public override string ToString() => string.Join(", ", new[]
     {
@@ -98,6 +107,8 @@ public class AccessRule
         EmailDomain is null ? null : $"email domain {EmailDomain}",
         Tenant is null ? null : $"tenant {Tenant}",
         Org is null ? null : $"org {Org}",
+        Role is null ? null : $"role {Role}",
+        Team is null ? null : $"team {Team}",
     }.Where(s => s is not null));
 }
 
@@ -126,12 +137,15 @@ public partial class AuthSettings
     /// <summary>Whether any access rule for this provider is an Org rule, so sign-in must read the person's orgs.</summary>
     public bool NeedsOrgs(string providerKey) => Access.Any(r => r.Provider == providerKey && r.Org is not null);
 
+    /// <summary>Whether any access rule for this provider is a Team rule, so sign-in must read the person's teams.</summary>
+    public bool NeedsTeams(string providerKey) => Access.Any(r => r.Provider == providerKey && r.Team is not null);
+
     /// <summary>
-    ///  The scopes a GitHub sign-in asks for under these rules: read:org only while an Org
-    ///  rule needs it, so people aren't asked for more than the rules use.
+    ///  The scopes a GitHub sign-in asks for under these rules: read:org only while an Org or
+    ///  Team rule needs it, so people aren't asked for more than the rules use.
     /// </summary>
     public IReadOnlyList<string> GitHubScopes(ProviderSettings provider)
-        => ["read:user", .. NeedsOrgs(provider.Key) ? ["read:org"] : Array.Empty<string>(), .. provider.Scopes];
+        => ["read:user", .. NeedsOrgs(provider.Key) || NeedsTeams(provider.Key) ? ["read:org"] : Array.Empty<string>(), .. provider.Scopes];
 
     public static AuthSettings Read(IConfigurationSection auth)
     {
@@ -227,11 +241,14 @@ public partial class AuthSettings
             if (rule.Anyone == rule.HasCondition)
                 throw Error($"Auth:Access ({rule}): give either Anyone: true or at least one condition.");
 
-            if (provider.Type == ProviderSettings.GitHubType && (rule.Email ?? rule.EmailDomain ?? rule.Tenant) is not null)
-                throw Error($"Auth:Access ({rule}): GitHub rules can use User, Subject or Org; GitHub sends no verified email or tenant.");
+            if (provider.Type == ProviderSettings.GitHubType && (rule.Email ?? rule.EmailDomain ?? rule.Tenant ?? rule.Role) is not null)
+                throw Error($"Auth:Access ({rule}): GitHub rules can use User, Subject, Org or Team; GitHub sends no verified email, tenant or roles.");
 
-            if (provider.Type == ProviderSettings.OidcType && rule.Org is not null)
-                throw Error($"Auth:Access ({rule}): Org is for GitHub providers. For OpenID Connect use Tenant or EmailDomain.");
+            if (provider.Type == ProviderSettings.OidcType && (rule.Org ?? rule.Team) is not null)
+                throw Error($"Auth:Access ({rule}): Org and Team are for GitHub providers. For OpenID Connect use Tenant, Role or EmailDomain.");
+
+            if (rule.Team is { } team && team.Split('/') is not [{ Length: > 0 }, { Length: > 0 }])
+                throw Error($"Auth:Access ({rule}): Team is org/team-slug, for example Jumoo/portal-admins.");
 
             if (provider.Type == ProviderSettings.GitHubType && rule.Anyone)
                 throw Error($"Auth:Access ({rule}): Anyone on GitHub is everyone with a GitHub account. Use Org, Subject or User.");

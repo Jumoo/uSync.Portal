@@ -255,5 +255,82 @@ public class AccessRulesTests
 
         var byOrg = Settings([.. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:Org", "acme")]);
         Assert.Equal(["read:user", "read:org"], byOrg.GitHubScopes(byOrg.Find("github")!));
+
+        var byTeam = Settings([.. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:Team", "acme/admins")]);
+        Assert.Equal(["read:user", "read:org"], byTeam.GitHubScopes(byTeam.Find("github")!));
+    }
+
+    private static readonly (string, string?)[] Entra =
+    [
+        ("Auth:Providers:microsoft:Authority", "https://login.microsoftonline.com/tenant-1/v2.0"),
+        ("Auth:Providers:microsoft:ClientId", "id"),
+    ];
+
+    [Fact]
+    public void Role_matches_an_app_role_in_the_token()
+    {
+        var settings = Settings([.. Entra, ("Auth:Access:0:Provider", "microsoft"),
+            ("Auth:Access:0:Tenant", "tenant-1"), ("Auth:Access:0:Role", "Portal.Admin")]);
+
+        Assert.True(Allowed(settings, "microsoft", Oidc(settings, "microsoft", ("tid", "tenant-1"), ("roles", "Reader"), ("roles", "portal.admin"))));
+        Assert.False(Allowed(settings, "microsoft", Oidc(settings, "microsoft", ("tid", "tenant-1"), ("roles", "Reader"))));
+        Assert.False(Allowed(settings, "microsoft", Oidc(settings, "microsoft", ("tid", "tenant-1"))));
+        // the rule's other conditions still apply.
+        Assert.False(Allowed(settings, "microsoft", Oidc(settings, "microsoft", ("tid", "tenant-2"), ("roles", "Portal.Admin"))));
+    }
+
+    [Fact]
+    public void Roles_survive_when_roles_is_the_identitys_role_claim_type()
+    {
+        var settings = Settings([.. Entra, ("Auth:Access:0:Provider", "microsoft"), ("Auth:Access:0:Role", "Portal.Admin")]);
+        var identity = new ClaimsIdentity([new Claim("roles", "Portal.Admin")], "test", "name", "roles");
+
+        AccessRules.Normalize(identity, settings.Find("microsoft")!);
+        PortalAuth.StripRoles(identity);
+
+        Assert.False(identity.HasClaim("roles", "Portal.Admin"));
+        Assert.True(Allowed(settings, "microsoft", identity));
+    }
+
+    [Fact]
+    public void Team_matches_org_and_slug()
+    {
+        var settings = Settings([.. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:Team", "Jumoo/portal-admins")]);
+
+        ClaimsIdentity WithTeams(params string[] teams)
+        {
+            var identity = GitHubUser(settings, "sam", "1");
+            foreach (var team in teams) identity.AddClaim(new Claim(AccessRules.TeamClaim, team));
+            return identity;
+        }
+
+        Assert.True(Allowed(settings, "github", WithTeams("jumoo/Portal-Admins")));
+        Assert.False(Allowed(settings, "github", WithTeams("Jumoo/members")));
+        Assert.False(Allowed(settings, "github", WithTeams("other/portal-admins")));
+        Assert.False(Allowed(settings, "github", WithTeams()));
+    }
+
+    [Theory]
+    [InlineData("github", "Team", "portal-admins", "org/team-slug")]
+    [InlineData("github", "Team", "Jumoo/", "org/team-slug")]
+    [InlineData("github", "Role", "Portal.Admin", "no verified email, tenant or roles")]
+    [InlineData("microsoft", "Team", "Jumoo/portal-admins", "Org and Team are for GitHub")]
+    public void Role_and_Team_belong_to_their_providers(string provider, string condition, string value, string message)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Settings([.. GitHub, .. Entra,
+            ("Auth:Access:0:Provider", provider), ("Auth:Access:0:Tenant", provider == "microsoft" ? "tenant-1" : null),
+            ($"Auth:Access:0:{condition}", value)]));
+        Assert.Contains(message, error.Message);
+    }
+
+    [Fact]
+    public void A_multi_tenant_Role_rule_needs_a_tenant()
+    {
+        // any tenant's admins can assign the app's roles to their own users.
+        var error = Assert.Throws<InvalidOperationException>(() => Settings(
+            ("Auth:Providers:microsoft:Authority", "https://login.microsoftonline.com/organizations/v2.0"),
+            ("Auth:Providers:microsoft:ClientId", "id"),
+            ("Auth:Access:0:Provider", "microsoft"), ("Auth:Access:0:Role", "Portal.Admin")));
+        Assert.Contains("needs a Tenant or a Subject", error.Message);
     }
 }

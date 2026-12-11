@@ -139,22 +139,36 @@ public static class PortalAuth
                 ctx.Identity?.AddClaim(new Claim(ProviderClaim, provider.Key));
 
                 var services = ctx.HttpContext.RequestServices;
-                if (services.GetRequiredService<LiveAuthSettings>().Current.NeedsOrgs(provider.Key))
+                var live = services.GetRequiredService<LiveAuthSettings>().Current;
+                var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth));
+
+                // an org that restricts OAuth apps hides itself, and its teams, until it approves this one.
+                // A failed call is an Org or Team rule added between the redirect to GitHub and the
+                // callback, so this token has no read:org: sign in without them; the next sign-in asks for it.
+                if (live.NeedsOrgs(provider.Key))
                 {
-                    // active memberships only; an org that restricts OAuth apps hides itself until it approves this one.
+                    // active memberships only.
                     using var orgs = await GitHubGet(ctx, "https://api.github.com/user/memberships/orgs?state=active&per_page=100", required: false);
                     if (orgs is null)
-                    {
-                        // an Org rule added between the redirect to GitHub and the callback: this
-                        // token has no read:org. Sign in without orgs; the next sign-in asks for it.
-                        services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth))
-                            .LogWarning("GitHub sign-in for {user} couldn't read org memberships (no read:org yet); Org rules won't match this session", ctx.Identity?.Name);
-                        return;
-                    }
-                    foreach (var membership in orgs.RootElement.EnumerateArray())
-                        if (membership.TryGetProperty("organization", out var org) && org.TryGetProperty("login", out var login)
-                            && login.GetString() is { } name)
-                            ctx.Identity?.AddClaim(new Claim(AccessRules.OrgClaim, name));
+                        logger.LogWarning("GitHub sign-in for {user} couldn't read org memberships (no read:org yet); Org rules won't match this session", ctx.Identity?.Name);
+                    else
+                        foreach (var membership in orgs.RootElement.EnumerateArray())
+                            if (membership.TryGetProperty("organization", out var org) && org.TryGetProperty("login", out var login)
+                                && login.GetString() is { } name)
+                                ctx.Identity?.AddClaim(new Claim(AccessRules.OrgClaim, name));
+                }
+
+                if (live.NeedsTeams(provider.Key))
+                {
+                    using var teams = await GitHubGet(ctx, "https://api.github.com/user/teams?per_page=100", required: false);
+                    if (teams is null)
+                        logger.LogWarning("GitHub sign-in for {user} couldn't read team memberships (no read:org yet); Team rules won't match this session", ctx.Identity?.Name);
+                    else
+                        foreach (var team in teams.RootElement.EnumerateArray())
+                            if (team.TryGetProperty("slug", out var slug) && slug.GetString() is { } teamSlug
+                                && team.TryGetProperty("organization", out var org) && org.TryGetProperty("login", out var login)
+                                && login.GetString() is { } orgName)
+                                ctx.Identity?.AddClaim(new Claim(AccessRules.TeamClaim, $"{orgName}/{teamSlug}"));
                 }
             };
         });
@@ -234,8 +248,10 @@ public static class PortalAuth
         if (key is null || settings.Find(key) is not { } provider) return;
 
         // only an access rule grants the role: drop any role claim the provider's token carried.
-        StripRoles(identity);
+        // Normalize first: it copies the provider's roles claim to portal role claims, which
+        // StripRoles leaves alone whatever the identity's role claim type is.
         AccessRules.Normalize(identity, provider);
+        StripRoles(identity);
 
         var logger = ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth));
         if (AccessRules.Match(settings.Access, key, identity) is { } rule)
