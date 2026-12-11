@@ -40,8 +40,8 @@ features:
 ---
 
 <div class="jumoo-banner">
-  <span class="jumoo-tag">Experimental</span>
-  <p><strong>uSync.Portal is in alpha.</strong> The packages are on nuget.org as pre-releases. Settings and packages may change between releases, so try it on test sites first.</p>
+  <span class="jumoo-tag">Beta</span>
+  <p><strong>uSync.Portal is in beta.</strong> The packages are on nuget.org as pre-releases. Settings and packages may change between releases, so try it on test sites first.</p>
 </div>
 
 ![The uSync.Portal dashboard](/images/portal.png)

@@ -10,14 +10,14 @@ It's built for Umbraco v17+ sites, but any web site can be listed too.
 ![The uSync.Portal dashboard](docs/images/portal.png)
 
 > [!NOTE]
-> uSync.Portal is in alpha. The packages are on [nuget.org](https://www.nuget.org/packages/uSync.Portal) as pre-releases, and settings may change between releases, so try it on test sites first.
+> uSync.Portal is in beta. The packages are on [nuget.org](https://www.nuget.org/packages/uSync.Portal) as pre-releases, and settings may change between releases, so try it on test sites first.
 
 ## Install
 
 You need the .NET 10 SDK. Install the template, then create a portal:
 
 ```powershell
-dotnet new install uSync.Portal.Templates@0.1.0-alpha
+dotnet new install uSync.Portal.Templates@0.1.0-beta
 ```
 
 With no stable release yet, you need to give the version, because `dotnet new install` doesn't pick a pre-release on its own. The [releases page](https://github.com/Jumoo/uSync.Portal/releases) lists the latest version and what's in each one.

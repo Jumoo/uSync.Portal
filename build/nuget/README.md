@@ -6,14 +6,14 @@ It's built for Umbraco v17+ sites, but any web site can be listed too.
 
 ![The uSync.Portal dashboard](https://raw.githubusercontent.com/Jumoo/uSync.Portal/main/docs/images/portal.png)
 
-> uSync.Portal is in alpha. Settings and packages may change between releases.
+> uSync.Portal is in beta. Settings and packages may change between releases.
 
 ## Get started
 
 Install the template and create a portal:
 
 ```
-dotnet new install uSync.Portal.Templates@0.1.0-alpha
+dotnet new install uSync.Portal.Templates@0.1.0-beta
 dotnet new usync-portal -n MyPortal
 ```
 
