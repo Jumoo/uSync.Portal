@@ -85,7 +85,7 @@ public static class PortalAuth
         {
             providers.Add(new LoginProvider(provider.Key, provider.Name));
             if (provider.Type == ProviderSettings.GitHubType)
-                AddGitHub(auth, provider, needsOrgs: settings.Access.Any(r => r.Provider == provider.Key && r.Org is not null));
+                AddGitHub(auth, provider);
             else
                 AddOidc(auth, provider);
         }
@@ -107,8 +107,12 @@ public static class PortalAuth
         return builder;
     }
 
-    /// <summary>GitHub isn't OpenID Connect, so it's plain OAuth plus a call to its user API.</summary>
-    private static void AddGitHub(AuthenticationBuilder auth, ProviderSettings provider, bool needsOrgs)
+    /// <summary>
+    ///  GitHub isn't OpenID Connect, so it's plain OAuth plus a call to its user API. Whether to
+    ///  read the person's orgs follows the access rules as they are at sign-in, not at start-up,
+    ///  so an Org rule added while the portal runs works without a restart.
+    /// </summary>
+    private static void AddGitHub(AuthenticationBuilder auth, ProviderSettings provider)
     {
         auth.AddOAuth(provider.Key, provider.Name, options =>
         {
@@ -118,8 +122,8 @@ public static class PortalAuth
             options.AuthorizationEndpoint = "https://github.com/login/oauth/authorize";
             options.TokenEndpoint = "https://github.com/login/oauth/access_token";
             options.UserInformationEndpoint = "https://api.github.com/user";
+            // the default; /auth/login sets the scopes from the live rules on each challenge.
             options.Scope.Add("read:user");
-            if (needsOrgs) options.Scope.Add("read:org");
             foreach (var scope in provider.Scopes) options.Scope.Add(scope);
             options.UsePkce = true;
             options.CorrelationCookie.SameSite = SameSiteMode.Lax;
@@ -134,10 +138,19 @@ public static class PortalAuth
                 ctx.RunClaimActions(user.RootElement);
                 ctx.Identity?.AddClaim(new Claim(ProviderClaim, provider.Key));
 
-                if (needsOrgs)
+                var services = ctx.HttpContext.RequestServices;
+                if (services.GetRequiredService<LiveAuthSettings>().Current.NeedsOrgs(provider.Key))
                 {
                     // active memberships only; an org that restricts OAuth apps hides itself until it approves this one.
-                    using var orgs = await GitHubGet(ctx, "https://api.github.com/user/memberships/orgs?state=active&per_page=100");
+                    using var orgs = await GitHubGet(ctx, "https://api.github.com/user/memberships/orgs?state=active&per_page=100", required: false);
+                    if (orgs is null)
+                    {
+                        // an Org rule added between the redirect to GitHub and the callback: this
+                        // token has no read:org. Sign in without orgs; the next sign-in asks for it.
+                        services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(PortalAuth))
+                            .LogWarning("GitHub sign-in for {user} couldn't read org memberships (no read:org yet); Org rules won't match this session", ctx.Identity?.Name);
+                        return;
+                    }
                     foreach (var membership in orgs.RootElement.EnumerateArray())
                         if (membership.TryGetProperty("organization", out var org) && org.TryGetProperty("login", out var login)
                             && login.GetString() is { } name)
@@ -148,6 +161,10 @@ public static class PortalAuth
     }
 
     private static async Task<JsonDocument> GitHubGet(OAuthCreatingTicketContext ctx, string url)
+        => (await GitHubGet(ctx, url, required: true))!;
+
+    /// <summary>Null when the call fails and isn't <paramref name="required"/>.</summary>
+    private static async Task<JsonDocument?> GitHubGet(OAuthCreatingTicketContext ctx, string url, bool required)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ctx.AccessToken);
@@ -155,6 +172,7 @@ public static class PortalAuth
         request.Headers.UserAgent.ParseAdd("usync-portal");
 
         using var response = await ctx.Backchannel.SendAsync(request, ctx.HttpContext.RequestAborted);
+        if (!required && !response.IsSuccessStatusCode) return null;
         response.EnsureSuccessStatusCode();
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync(ctx.HttpContext.RequestAborted));
     }
@@ -264,7 +282,11 @@ public static class PortalAuth
                 return Results.LocalRedirect(redirect);
             }
 
-            return Results.Challenge(new AuthenticationProperties { RedirectUri = redirect }, [provider]);
+            var live = http.RequestServices.GetRequiredService<LiveAuthSettings>().Current;
+            AuthenticationProperties properties = live.Find(provider) is { Type: ProviderSettings.GitHubType } github
+                ? new OAuthChallengeProperties { RedirectUri = redirect, Scope = [.. live.GitHubScopes(github)] }
+                : new AuthenticationProperties { RedirectUri = redirect };
+            return Results.Challenge(properties, [provider]);
         });
 
         app.MapPost("/auth/logout", async (HttpContext http, ILoggerFactory loggers) =>

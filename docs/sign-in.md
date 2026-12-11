@@ -63,6 +63,8 @@ A new provider needs a restart.
 
 Register an app in your tenant with the redirect URI `https://<host>/signin-microsoft` (for the key `microsoft`), and use your tenant id in the `Authority`. Don't use `common`, `organizations` or `consumers`: they sign in any Microsoft account, so every rule would then need a `Tenant` or `Subject`.
 
+Match people by `Tenant`, `Subject`, or `User` with a `Tenant`. Entra ID doesn't send `email_verified`, so `Email` and `EmailDomain` rules only match with `TrustEmail: true` on the provider.
+
 ### Google
 
 Create an OAuth client ID (web application) with the redirect URI `https://<host>/signin-google`, and match people by `Email` or `EmailDomain`.
@@ -96,7 +98,7 @@ Create an OAuth app with the callback URL `https://<host>/signin-github`, and ma
 | `Tenant` | `oidc` | The `tid` claim: an Entra ID tenant id. |
 | `Org` | `github` | An active member of a GitHub organisation. Adds the `read:org` scope. |
 
-Rules apply without a restart. Take a rule out and the people it let in lose access on their next request.
+Rules apply without a restart. Take a rule out and the people it let in lose access on their next request. A new rule lets people in from their next sign-in: someone who already saw "No access" signs out and in again. The same goes for a new GitHub `Org` rule, since GitHub only asks for the `read:org` scope from the first sign-in after the rule is added.
 
 ### Rules the portal refuses
 

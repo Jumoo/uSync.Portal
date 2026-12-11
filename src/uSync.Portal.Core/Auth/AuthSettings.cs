@@ -123,6 +123,16 @@ public partial class AuthSettings
 
     public ProviderSettings? Find(string key) => Providers.FirstOrDefault(p => p.Key == key);
 
+    /// <summary>Whether any access rule for this provider is an Org rule, so sign-in must read the person's orgs.</summary>
+    public bool NeedsOrgs(string providerKey) => Access.Any(r => r.Provider == providerKey && r.Org is not null);
+
+    /// <summary>
+    ///  The scopes a GitHub sign-in asks for under these rules: read:org only while an Org
+    ///  rule needs it, so people aren't asked for more than the rules use.
+    /// </summary>
+    public IReadOnlyList<string> GitHubScopes(ProviderSettings provider)
+        => ["read:user", .. NeedsOrgs(provider.Key) ? ["read:org"] : Array.Empty<string>(), .. provider.Scopes];
+
     public static AuthSettings Read(IConfigurationSection auth)
     {
         var providers = new List<ProviderSettings>();
