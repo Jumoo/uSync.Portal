@@ -8,6 +8,19 @@ Before you host it anywhere but your own machine:
 - Put the site secrets, sign-in client secrets and deploy tokens in environment variables or Key Vault.
 - Make sure the portal can reach each site over HTTPS.
 
+## What it keeps
+
+There's no database. Everything the portal knows comes from a few files, and everything it shows about a site it asks that site for when you look:
+
+| What | Where |
+| --- | --- |
+| The sites | `sites.json` |
+| Settings and secrets | `appsettings.json`, environment variables, user secrets or Key Vault |
+| The sign-in keys | A folder ASP.NET Core picks, or `Portal:KeysPath` (see [Data protection keys](#data-protection-keys)) |
+| Who did what | The log's `AUDIT` lines, wherever your logs go (see [Logs](#logs)) |
+
+To back up a portal, keep its `sites.json` and settings. Losing the keys only signs everyone out. To move a portal, deploy it somewhere new with the same files. Home page thumbnails are kept in memory for 10 minutes and taken again after that.
+
 ## Publishing
 
 ```powershell

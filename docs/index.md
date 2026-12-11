@@ -48,6 +48,8 @@ features:
 
 A portal is a small ASP.NET Core site you create from a `dotnet new` template and host yourself, on IIS, App Service, a container or any .NET 10 host. It calls each Umbraco site's Management API as an API User, so it can only do what you let that user do.
 
+There's no database to set up or look after. The portal is your `sites.json` and a few settings: it asks each site for its state when you look, and keeps nothing else (see [What it keeps](hosting.md#what-it-keeps)).
+
 ## Packages
 
 | Package | What it's for |

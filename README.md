@@ -7,6 +7,8 @@ One dashboard for all your Umbraco sites. List your sites in a config file and t
 
 It's built for Umbraco v17+ sites, but any web site can be listed too.
 
+There's no database to set up. The portal is your `sites.json` and a few settings: it asks each site for its state when you look, and keeps nothing else. Back up those files and you've backed up the portal.
+
 ![The uSync.Portal dashboard](docs/images/portal.png)
 
 > [!NOTE]
