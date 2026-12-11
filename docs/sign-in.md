@@ -9,6 +9,8 @@ Who can sign in to the portal, and who is let in once they have. The portal can 
 
 Everyone who is let in can do everything. There are no roles yet.
 
+The examples on this page are `appsettings.json`. Every setting also works as an environment variable, which is usually easier on a server or in a container: see [As environment variables](#as-environment-variables).
+
 ## In Development
 
 With no provider set up, Development offers a "Local developer" sign-in, for requests made directly from this machine. It's never offered in any other environment, and outside Development the portal won't start without a provider.
@@ -43,7 +45,7 @@ Put each client secret in user secrets, an environment variable or Key Vault, ne
 ./Set-Secret.ps1 Auth:Providers:github:ClientSecret
 ```
 
-On a server: `Auth__Providers__github__ClientSecret`.
+On a server or in a container: the environment variable `Auth__Providers__github__ClientSecret` (see [As environment variables](#as-environment-variables)).
 
 | Setting | What it is |
 | --- | --- |
@@ -132,6 +134,42 @@ A mistake stops the portal starting, rather than leaving it open:
 - an `http://` authority
 
 Weaker choices are logged as warnings at start-up. For example, a GitHub `User` rule: logins can be renamed and then taken by someone else, so use `Subject`.
+
+## As environment variables
+
+Everything on this page can be set as environment variables instead of in `appsettings.json`. That's the usual way on a server or in a container: on [Docker](docker.md#sign-in-settings) it's the `.env` file, and on [Azure App Service](azure.md#set-the-app-settings) it's the app settings.
+
+Each `:` in a setting's name becomes `__`, and each item in a list gets its number, from 0. This is a GitHub provider and two access rules:
+
+```sh
+Auth__Providers__github__Type=github
+Auth__Providers__github__ClientId=Ov23li...
+Auth__Providers__github__ClientSecret=...
+
+Auth__Access__0__Provider=github
+Auth__Access__0__Org=acme
+Auth__Access__1__Provider=github
+Auth__Access__1__Subject=1234567
+```
+
+And Entra ID, letting in one tenant's people who have an app role:
+
+```sh
+Auth__Providers__microsoft__Type=oidc
+Auth__Providers__microsoft__DisplayName=Microsoft
+Auth__Providers__microsoft__Authority=https://login.microsoftonline.com/<tenant id>/v2.0
+Auth__Providers__microsoft__ClientId=...
+Auth__Providers__microsoft__ClientSecret=...
+
+Auth__Access__0__Provider=microsoft
+Auth__Access__0__Tenant=<tenant id>
+Auth__Access__0__Role=Portal.Admin
+```
+
+Two differences from `appsettings.json`:
+
+- **They're read once, at start-up.** Access rules in `appsettings.json` apply without a restart; rules in environment variables apply when the portal restarts.
+- **They win, item by item.** `Auth__Access__0__Provider` replaces the first rule's `Provider` in `appsettings.json` and leaves the rest of that rule, and the other rules, as they are. Keep the access rules in one place or the other, not split between the two.
 
 ## Sessions
 
