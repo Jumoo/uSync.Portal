@@ -85,7 +85,7 @@ docker run -p 8080:8080 myportal
 In the container:
 
 - The portal listens on HTTP port 8080 and expects TLS to end in front of it, with `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`.
-- There are no user secrets. Pass the secrets as environment variables (`SiteSecrets__acme-live`, `Auth__Providers__github__ClientSecret`) or from Key Vault.
+- There are no user secrets. Pass the secrets as environment variables (`SiteSecrets__acmeLive`, `Auth__Providers__github__ClientSecret`) or from Key Vault.
 - `sites.json` is copied into the image. Rebuild after changing it, or mount your own over `/app/sites.json`.
 - Chromium runs without its sandbox (`Thumbnails__NoSandbox=true`), because containers don't allow the user namespaces it needs. It runs as the image's non-root user and only opens the sites in `sites.json`. Don't set this outside a container.
 - Each screenshot starts a browser that needs about 200 to 300 MB while it runs. An App Service B1 plan or above is enough.

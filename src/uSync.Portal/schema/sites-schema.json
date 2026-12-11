@@ -58,8 +58,8 @@
         },
         "secretRef": {
           "type": "string",
-          "description": "The settings key that holds the site's secret (client secret, bearer token or API key), never the secret itself. Set it with Set-Secret.ps1 (user secrets), an environment variable (SiteSecrets__my-site) or Key Vault (SiteSecrets--my-site).",
-          "examples": [ "SiteSecrets:my-site" ]
+          "description": "The settings key that holds the site's secret (client secret, bearer token or API key), never the secret itself. Set it with Set-Secret.ps1 (user secrets), an environment variable (SiteSecrets__mySite) or Key Vault (SiteSecrets--mySite).",
+          "examples": [ "SiteSecrets:mySite" ]
         },
         "features": {
           "type": "array",

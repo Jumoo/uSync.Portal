@@ -2,11 +2,11 @@
 # isn't left in your shell history or the process list. You're prompted for the value (typed
 # or pasted, not shown), and it goes to `dotnet user-secrets` through stdin.
 #
-#   ./Set-Secret.ps1 SiteSecrets:my-site
+#   ./Set-Secret.ps1 SiteSecrets:mySite
 #   ./Set-Secret.ps1 Auth:Providers:github:ClientSecret
 #   ./Set-Secret.ps1 Deploy:GitHub:Token
 #
-# Development only: on a server use environment variables (SiteSecrets__my-site) or Key Vault.
+# Development only: on a server use environment variables (SiteSecrets__mySite) or Key Vault.
 param(
     [Parameter(Mandatory)]
     [string]$Name

@@ -14,7 +14,7 @@ The portal's sites are listed in `sites.json`, next to `appsettings.json`. This 
       "group": "Acme",
       "url": "https://www.acme.example",
       "clientId": "umbraco-back-office-portal",
-      "secretRef": "SiteSecrets:acme-live",
+      "secretRef": "SiteSecrets:acmeLive",
       "features": ["indexes", "cache", "health", "logs", "usync", "publisher", "deploy"],
       "deploy": { "type": "github", "repo": "acme/website", "workflow": "deploy.yml", "ref": "main" }
     }
@@ -32,7 +32,7 @@ The portal's sites are listed in `sites.json`, next to `appsettings.json`. This 
 | `type` | | `umbraco` (the default) or `http`. See [Site types](#site-types). |
 | `group` | | Sites with the same group are listed together. |
 | `clientId` | Umbraco | The client id the portal signs in as. |
-| `secretRef` | Umbraco | The settings key that holds the site's secret, such as `SiteSecrets:acme-live`. Never the secret itself. |
+| `secretRef` | Umbraco | The settings key that holds the site's secret, such as `SiteSecrets:acmeLive`. Never the secret itself. |
 | `features` | | The views the site gets. See [Features](features.md). |
 | `backofficeUrl` | | Umbraco: where the Backoffice link goes, when it isn't `<url>/umbraco`. |
 | `links` | | More links in the site's header: `[{ "label": "App Insights", "url": "https://..." }]`. |
@@ -47,11 +47,13 @@ Each site's secret (a client secret, bearer token or API key) lives in the porta
 
 | Where | How |
 | --- | --- |
-| Your machine | User secrets: `./Set-Secret.ps1 SiteSecrets:acme-live` |
-| A server or App Service | The environment variable `SiteSecrets__acme-live` |
-| Azure Key Vault | The secret `SiteSecrets--acme-live` |
+| Your machine | User secrets: `./Set-Secret.ps1 SiteSecrets:acmeLive` |
+| A server or App Service | The environment variable `SiteSecrets__acmeLive` |
+| Azure Key Vault | The secret `SiteSecrets--acmeLive` |
 
 `Set-Secret.ps1` prompts for the value, so it doesn't end up in your shell history.
+
+Use only letters and digits in the name after `SiteSecrets:`, even when the site's `id` has a hyphen. App Service on Linux refuses an app setting named `SiteSecrets__acme-live`, and Key Vault refuses a secret named `SiteSecrets--acme_live`. `SiteSecrets:acmeLive` works everywhere.
 
 The portal only sends a site's secret to that site's own address. When the portal requires HTTPS (everywhere but Development), it won't send a secret to a plain-HTTP site that isn't on the same machine.
 

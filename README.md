@@ -39,7 +39,7 @@ The new project is a small ASP.NET Core site. The portal, its front end included
          "name": "Acme (live)",
          "url": "https://www.acme.example",
          "clientId": "umbraco-back-office-portal",
-         "secretRef": "SiteSecrets:acme-live",
+         "secretRef": "SiteSecrets:acmeLive",
          "features": ["indexes", "cache", "health", "logs", "usync"]
        }
      ]
@@ -49,7 +49,7 @@ The new project is a small ASP.NET Core site. The portal, its front end included
 3. Store the site's client secret in user secrets. `Set-Secret.ps1` prompts for it, so it stays out of your shell history:
 
    ```powershell
-   ./Set-Secret.ps1 SiteSecrets:acme-live
+   ./Set-Secret.ps1 SiteSecrets:acmeLive
    ```
 
 4. Run the portal and open https://localhost:7080:

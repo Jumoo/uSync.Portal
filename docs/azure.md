@@ -96,7 +96,7 @@ az webapp config appsettings set -g $rg -n $app --settings `
   "Auth__Access__1__Team=acme/portal-admins"
 ```
 
-Each site's API secret goes in the same way: `SiteSecrets__<site id>`, matching the site's `secretRef` in `sites.json`.
+Each site's API secret goes in the same way, under its `secretRef` from `sites.json`: `"secretRef": "SiteSecrets:acmeLive"` is the app setting `SiteSecrets__acmeLive`. App Service on Linux refuses setting names with a hyphen, so keep the name to letters and digits (see [Sites](sites.md#secrets)).
 
 | Setting | Why |
 | --- | --- |
