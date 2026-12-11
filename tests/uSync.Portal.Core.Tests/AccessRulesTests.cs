@@ -246,4 +246,14 @@ public class AccessRulesTests
         var error = Assert.Throws<InvalidOperationException>(() => Settings(("Auth:Providers:okta:ClientId", "id")));
         Assert.Contains("needs an Authority", error.Message);
     }
+
+    [Fact]
+    public void GitHub_asks_for_read_org_only_while_an_org_rule_needs_it()
+    {
+        var bySubject = Settings([.. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:Subject", "1")]);
+        Assert.Equal(["read:user"], bySubject.GitHubScopes(bySubject.Find("github")!));
+
+        var byOrg = Settings([.. GitHub, ("Auth:Access:0:Provider", "github"), ("Auth:Access:0:Org", "acme")]);
+        Assert.Equal(["read:user", "read:org"], byOrg.GitHubScopes(byOrg.Find("github")!));
+    }
 }
