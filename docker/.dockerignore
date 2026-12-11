@@ -1,0 +1,4 @@
+# only the host project, its NuGet.Config and the packages folder go into the build
+example/
+bin/
+obj/

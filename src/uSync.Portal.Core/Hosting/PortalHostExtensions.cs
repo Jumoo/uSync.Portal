@@ -44,9 +44,11 @@ public static class PortalHostExtensions
         // this finds nothing to add.
         StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configuration);
 
-        // the site list is its own file, watched for changes. Secrets never go in it.
-        builder.Configuration.AddJsonFile("sites.json", optional: false, reloadOnChange: true);
+        // the site list is its own file, watched for changes. Secrets never go in it. It's in the
+        // app's folder, or in Portal:ConfigPath's (the container image's mounted /config).
+        PortalStorage.AddConfigFiles(builder.Configuration, builder.Configuration, builder.Environment.ContentRootPath);
         builder.Services.Configure<SitesOptions>(builder.Configuration);
+        PortalStorage.AddKeys(builder.Services, builder.Configuration, builder.Environment.ContentRootPath);
 
         builder.Services.AddHttpContextAccessor();
         // no redirects: a 307 from a site's token endpoint would resend the client secret wherever it points.

@@ -19,3 +19,6 @@ docs/.vitepress/dist/
 # the dev host's own sites (see CONTRIBUTING.md): replaces server/sites.json when it's there
 server/sites.local.json
 server/local-secrets.json
+
+# packages for the container image build (docker/packages/README.md)
+docker/packages/*.nupkg

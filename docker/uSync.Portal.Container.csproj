@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    The host in the ready-made container image (ghcr.io/jumoo/usync-portal): the same as a
+    portal made from the template, with every built-in component. It references the released
+    packages, not the source, so the image holds exactly what's on nuget.org. Build it with the
+    Dockerfile next to it, not on its own.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <PortalVersion Condition="'$(PortalVersion)' == ''">*-*</PortalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="uSync.Portal" Version="$(PortalVersion)" />
+  </ItemGroup>
+
+</Project>
