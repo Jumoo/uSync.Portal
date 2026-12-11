@@ -15,6 +15,10 @@ public static class AccessRules
     public const string TenantClaim = "urn:portal:tenant";
     /// <summary>GitHub organisations, one claim each; added when the provider's rules need them.</summary>
     public const string OrgClaim = "urn:portal:org";
+    /// <summary>GitHub teams, as org/team-slug, one claim each; added when the provider's rules need them.</summary>
+    public const string TeamClaim = "urn:portal:team";
+    /// <summary>OIDC roles (Entra ID app roles), one claim each, from the token's roles claim.</summary>
+    public const string RoleClaim = "urn:portal:role";
 
     /// <summary>Adds the portal claims for a signed-in identity, from the provider's own claims.</summary>
     public static void Normalize(ClaimsIdentity identity, ProviderSettings provider)
@@ -31,6 +35,11 @@ public static class AccessRules
             user = identity.FindFirst("preferred_username")?.Value;
             subject = identity.FindFirst("sub")?.Value;
             tenant = identity.FindFirst("tid")?.Value;
+
+            // app roles assigned on the provider's side; copied to portal claims, since the
+            // provider's own role claims are stripped so they can't grant the portal's admin role.
+            foreach (var role in identity.FindAll("roles").Select(c => c.Value).ToList())
+                Add(identity, RoleClaim, role);
 
             var verified = string.Equals(identity.FindFirst("email_verified")?.Value, "true", StringComparison.OrdinalIgnoreCase);
             if (verified || provider.TrustEmail)
@@ -63,8 +72,14 @@ public static class AccessRules
             && (rule.EmailDomain is null || (email is not null && Domain(email) is { } domain
                 && string.Equals(domain, rule.EmailDomain.TrimStart('@'), StringComparison.OrdinalIgnoreCase)))
             && Is(rule.Tenant, identity.FindFirst(TenantClaim)?.Value)
-            && (rule.Org is null || identity.FindAll(OrgClaim).Any(c => string.Equals(c.Value, rule.Org, StringComparison.OrdinalIgnoreCase)));
+            && Has(identity, OrgClaim, rule.Org)
+            && Has(identity, TeamClaim, rule.Team)
+            && Has(identity, RoleClaim, rule.Role);
     }
+
+    /// <summary>A condition that isn't set always matches; one that is needs one of the claims of that type.</summary>
+    private static bool Has(ClaimsIdentity identity, string type, string? wanted)
+        => wanted is null || identity.FindAll(type).Any(c => string.Equals(c.Value, wanted, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>A condition that isn't set always matches; one that is needs the claim, compared ignoring case.</summary>
     private static bool Is(string? wanted, string? actual)

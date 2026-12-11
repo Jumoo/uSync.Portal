@@ -63,7 +63,20 @@ A new provider needs a restart.
 
 Register an app in your tenant with the redirect URI `https://<host>/signin-microsoft` (for the key `microsoft`), and use your tenant id in the `Authority`. Don't use `common`, `organizations` or `consumers`: they sign in any Microsoft account, so every rule would then need a `Tenant` or `Subject`.
 
-Match people by `Tenant`, `Subject`, or `User` with a `Tenant`. Entra ID doesn't send `email_verified`, so `Email` and `EmailDomain` rules only match with `TrustEmail: true` on the provider.
+Match people by `Tenant`, `Subject`, `Role`, or `User` with a `Tenant`. Entra ID doesn't send `email_verified`, so `Email` and `EmailDomain` rules only match with `TrustEmail: true` on the provider.
+
+A `Tenant` rule lets in everyone in your tenant. To let in only some of them, pick one of these. Both are set up in Entra ID, so who's in is managed there:
+
+- **Assignment required.** In the app's Enterprise Application, set *Assignment required* to Yes and add the people who should get in under *Users and groups*. Entra ID then won't sign anyone else in to the portal, and your `Tenant` rule stays as it is.
+- **App roles.** Add an app role, say `Portal.Admin`, to the app registration under *App roles*, assign it under the Enterprise Application's *Users and groups*, and add a `Role` rule:
+
+  ```json
+  { "Provider": "microsoft", "Tenant": "<tenant id>", "Role": "Portal.Admin" }
+  ```
+
+Either works on any Entra ID plan when you assign people one by one. Assigning a group, so that adding someone to the group lets them in, needs Microsoft Entra ID P1 or P2.
+
+A change to someone's assignment counts from their next sign-in. To take access away straight away, take them out of the rule as well, or change `Auth:SessionVersion`.
 
 ### Google
 
@@ -71,7 +84,9 @@ Create an OAuth client ID (web application) with the redirect URI `https://<host
 
 ### GitHub
 
-Create an OAuth app with the callback URL `https://<host>/signin-github`, and match people by `Org` or `Subject`.
+Create an OAuth app with the callback URL `https://<host>/signin-github`, and match people by `Org`, `Team` or `Subject`. An `Org` rule lets in every member of the organisation; a `Team` rule, such as `"Team": "acme/portal-admins"`, only the members of one team, so who's in is managed in GitHub.
+
+If the organisation restricts OAuth app access, approve the app in the organisation's settings, or its members and teams aren't visible to the portal and `Org` and `Team` rules won't match.
 
 ## Access rules
 
@@ -82,7 +97,9 @@ Create an OAuth app with the callback URL `https://<host>/signin-github`, and ma
   "Access": [
     { "Provider": "microsoft", "Tenant": "<tenant id>" },
     { "Provider": "google", "EmailDomain": "acme.example" },
+    { "Provider": "microsoft", "Tenant": "<tenant id>", "Role": "Portal.Admin" },
     { "Provider": "github", "Org": "acme" },
+    { "Provider": "github", "Team": "acme/portal-admins" },
     { "Provider": "github", "Subject": "1234567" }
   ]
 }
@@ -96,9 +113,11 @@ Create an OAuth app with the callback URL `https://<host>/signin-github`, and ma
 | `Email` | `oidc` | A verified email address. |
 | `EmailDomain` | `oidc` | The domain of a verified email address, exactly (no subdomains). |
 | `Tenant` | `oidc` | The `tid` claim: an Entra ID tenant id. |
+| `Role` | `oidc` | A value in the token's `roles` claim, such as an Entra ID app role. |
 | `Org` | `github` | An active member of a GitHub organisation. Adds the `read:org` scope. |
+| `Team` | `github` | A member of a GitHub team, as `org/team-slug`. Adds the `read:org` scope. |
 
-Rules apply without a restart. Take a rule out and the people it let in lose access on their next request. A new rule lets people in from their next sign-in: someone who already saw "No access" signs out and in again. The same goes for a new GitHub `Org` rule, since GitHub only asks for the `read:org` scope from the first sign-in after the rule is added.
+Rules apply without a restart. Take a rule out and the people it let in lose access on their next request. A new rule lets people in from their next sign-in: someone who already saw "No access" signs out and in again. The same goes for a new GitHub `Org` or `Team` rule, since GitHub only asks for the `read:org` scope from the first sign-in after the rule is added.
 
 ### Rules the portal refuses
 
