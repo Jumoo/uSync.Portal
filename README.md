@@ -1,5 +1,8 @@
 # uSync.Portal
 
+[![uSync.Portal versions](https://releases.jumoo.co.uk/badges/versions/uSync.Portal.svg)](https://releases.jumoo.co.uk/package.html?name=uSync.Portal)
+[![uSync.Portal downloads](https://releases.jumoo.co.uk/badges/downloads/uSync.Portal.svg)](https://www.nuget.org/packages/uSync.Portal)
+
 One dashboard for all your Umbraco sites. List your sites in a config file and the portal shows each one's health, and lets you rebuild indexes and caches, run health checks, read logs, run uSync reports, imports and exports, push and pull with uSync.Complete Publisher, and start deploys from GitHub Actions or Azure DevOps. Each site's API secret stays on the portal's server, never in the browser.
 
 It's built for Umbraco v17+ sites, but any web site can be listed too.
