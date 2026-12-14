@@ -34,6 +34,8 @@ The `deploy` feature shows which commit a site runs and how that compares with i
 
 Everything about a deploy (the repo, branch, workflow and inputs) comes from `sites.json`. The browser can only ask the portal to start the deploy that's configured, never choose what it runs.
 
+A site runs one deploy at a time. While one of its runs is queued or running, wherever it was started, Deploy and Promote are off and the view links to that run; the portal also refuses a new deploy for the site until it finishes.
+
 ## What the view shows
 
 The portal compares the commit the site reports with the head of its branch:

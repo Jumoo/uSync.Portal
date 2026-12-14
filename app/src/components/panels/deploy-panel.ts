@@ -43,6 +43,8 @@ export class DeployPanelElement extends LitElement {
   declare _deploying: boolean;
   declare _promoting: boolean;
 
+  #following = false;
+
   constructor() {
     super();
     this._deploying = false;
@@ -53,10 +55,20 @@ export class DeployPanelElement extends LitElement {
     return !!this.site.deploy?.workflow;
   }
 
+  /** A run that hasn't finished: while there is one, nobody can start another. */
+  get #activeRun() {
+    return this._runs?.find((r) => r.status !== 'completed');
+  }
+
   connectedCallback() {
     super.connectedCallback();
     this.#loadState();
-    if (this.#canDeploy) this.#loadRuns();
+    if (this.#canDeploy) {
+      // a deploy someone started earlier (here, on another screen or on the provider) is still going: follow it.
+      this.#loadRuns().then(() => {
+        if (this.#activeRun) this.#follow();
+      });
+    }
   }
 
   async #loadState() {
@@ -96,26 +108,42 @@ export class DeployPanelElement extends LitElement {
     if (!result.ok) {
       this._deploying = false;
       notify('Deploy failed to start', describeError(result), 'danger');
+      // a 409 is a deploy already going: show it, and follow it.
+      if (result.status === 409 && (await this.#loadRuns()) && this.#activeRun) this.#follow();
       return;
     }
     notify('Deploy requested', `${d.repo} · ${d.workflow}`);
-
-    // starting a deploy doesn't always say which run it started (GitHub doesn't), so watch for a new run and follow it.
-    for (let i = 0; i < 360; i++) {
-      await sleep(i < 10 ? 3000 : 10000);
-      const run = (await this.#loadRuns())?.[0];
-      if (!run || run.id === before || run.status !== 'completed') continue;
-
-      const good = run.conclusion === 'success';
-      notify(`Deploy ${run.conclusion}`, this.site.name, good ? 'positive' : 'danger');
-      // let the card re-read status and sync state, so the new commit and uSync's startup import show.
-      if (good) {
-        await this.#loadState();
-        this.dispatchEvent(new CustomEvent('site-changed', { bubbles: true, composed: true }));
-      }
-      break;
-    }
+    await this.#follow(before);
     this._deploying = false;
+  }
+
+  /**
+   * Polls the runs until none is queued or running, then says how the newest one went.
+   * Starting a deploy doesn't always say which run it started (GitHub doesn't), so after a
+   * deploy `before` is the newest run from before it, and a new run has to show up first.
+   */
+  async #follow(before?: string) {
+    if (this.#following) return;
+    this.#following = true;
+    try {
+      for (let i = 0; i < 360 && this.isConnected; i++) {
+        await sleep(i < 10 ? 3000 : 10000);
+        const runs = await this.#loadRuns();
+        const run = runs?.[0];
+        if (!run || run.id === before || this.#activeRun) continue;
+
+        const good = run.conclusion === 'success';
+        notify(`Deploy ${run.conclusion}`, this.site.name, good ? 'positive' : 'danger');
+        // let the card re-read status and sync state, so the new commit and uSync's startup import show.
+        if (good) {
+          await this.#loadState();
+          this.dispatchEvent(new CustomEvent('site-changed', { bubbles: true, composed: true }));
+        }
+        break;
+      }
+    } finally {
+      this.#following = false;
+    }
   }
 
   async #promote() {
@@ -153,7 +181,7 @@ export class DeployPanelElement extends LitElement {
     return html`
       <uui-box headline="Promote from ${p.from}">
         <uui-button slot="header-actions" look="primary" color="positive" label="Promote" .state=${this._promoting ? 'waiting' : undefined}
-          ?disabled=${this._promoting || this._deploying || !waiting || blocked || !!p.error} @click=${() => this.#promote()}>
+          ?disabled=${this._promoting || this._deploying || !!this.#activeRun || !waiting || blocked || !!p.error} @click=${() => this.#promote()}>
           <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">${promoteIcon}</svg> Promote
         </uui-button>
         <p class="target">${p.from} <span aria-hidden="true">→</span> ${to}</p>
@@ -262,16 +290,25 @@ export class DeployPanelElement extends LitElement {
     const d = this.site.deploy;
     const canDeploy = this.#canDeploy && !!d;
     const promote = canDeploy ? this.#renderPromote() : nothing;
+    const active = this.#activeRun;
+    const busy = this._deploying || !!active;
     return html`
       <div class="pair ${promote === nothing ? 'single' : ''}">
         ${promote}
         <uui-box headline="Deploy">
           ${canDeploy
-            ? html`<uui-button slot="header-actions" look="primary" color="positive" label="Deploy" .state=${this._deploying ? 'waiting' : undefined}
-                  ?disabled=${this._deploying} @click=${() => this.#deploy()}>
+            ? html`<uui-button slot="header-actions" look="primary" color="positive" label="Deploy" .state=${busy ? 'waiting' : undefined}
+                  ?disabled=${busy} @click=${() => this.#deploy()}>
                   <uui-icon name="play"></uui-icon> Deploy
                 </uui-button>
-                <p class="target">${d!.repo} · ${d!.workflow} <span class="muted">@ ${d!.ref}</span></p>`
+                <p class="target">${d!.repo} · ${d!.workflow} <span class="muted">@ ${d!.ref}</span></p>
+                ${active
+                  ? html`<p class="active">
+                      <uui-tag look="primary" color="warning">${active.status === 'in_progress' ? 'running' : 'queued'}</uui-tag>
+                      <span><a href=${safeHref(active.url) ?? '#'} target="_blank" rel="noopener">${active.title ?? `#${active.id}`}</a>
+                        <span class="muted">· started ${when(active.createdAt)}. Deploy is off until it finishes.</span></span>
+                    </p>`
+                  : nothing}`
             : html`<p class="muted">This site tracks ${d?.ref} but has no deploy workflow.</p>`}
           ${this.#renderState()}
         </uui-box>
@@ -311,6 +348,12 @@ export class DeployPanelElement extends LitElement {
       }
       code {
         font-size: 12px;
+      }
+      .active {
+        display: flex;
+        align-items: center;
+        gap: var(--uui-size-space-3);
+        margin: 0 0 var(--uui-size-space-4);
       }
       .label {
         font-weight: 700;
