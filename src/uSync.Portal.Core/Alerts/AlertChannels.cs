@@ -16,6 +16,16 @@ public class WebhookAlertChannel(IHttpClientFactory http, IOptionsMonitor<AlertO
 
     public string Name => "webhook";
 
+    /// <summary>
+    ///  The client the webhook is sent with. A Slack or Teams webhook url is itself the secret,
+    ///  so the client writes no log lines (they carry the url), and it follows no redirect, so the
+    ///  alert and its signature only go where Alerts:Webhook:Url says.
+    /// </summary>
+    public static IHttpClientBuilder AddClient(IServiceCollection services)
+        => services.AddHttpClient(HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15))
+            .RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
     public bool Enabled => Uri.TryCreate(options.CurrentValue.Webhook.Url, UriKind.Absolute, out var uri)
         && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
 

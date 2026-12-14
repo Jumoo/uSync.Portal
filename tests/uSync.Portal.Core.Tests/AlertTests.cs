@@ -1,5 +1,8 @@
 using System.Text.Json;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
 using uSync.Portal.Alerts;
 using uSync.Portal.Deploy;
 using uSync.Portal.Sites.Status;
@@ -126,5 +129,44 @@ public class AlertTests
         Assert.Equal(2, m.To.Count);
         Assert.Contains("Site: Live site (https://example.com)", m.Body);
         Assert.Contains("2026-12-14 09:30 UTC", m.Body);
+    }
+
+    [Fact]
+    public async Task The_webhook_url_is_never_logged()
+    {
+        // a Slack or Teams webhook url is the secret.
+        const string url = "https://hooks.example.com/services/T000/B000/s3cretpart";
+        var logged = new LogCapture();
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        services.AddLogging(l => l.SetMinimumLevel(LogLevel.Trace).AddProvider(logged));
+        WebhookAlertChannel.AddClient(services).ConfigurePrimaryHttpMessageHandler(() => new Answer(System.Net.HttpStatusCode.OK));
+        services.Configure<AlertOptions>(o => o.Webhook.Url = url);
+        services.AddSingleton<WebhookAlertChannel>();
+
+        using var provider = services.BuildServiceProvider();
+        await provider.GetRequiredService<WebhookAlertChannel>().SendAsync(Sample, CancellationToken.None);
+
+        Assert.DoesNotContain(logged.Lines, l => l.Contains("s3cretpart"));
+    }
+
+    private sealed class Answer(System.Net.HttpStatusCode status) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(status));
+    }
+
+    private sealed class LogCapture : ILoggerProvider
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<string> Lines { get; } = new();
+        public ILogger CreateLogger(string categoryName) => new Logger(this, categoryName);
+        public void Dispose() { }
+
+        private sealed class Logger(LogCapture owner, string category) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel logLevel) => true;
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+                => owner.Lines.Enqueue($"{category}: {formatter(state, exception)}");
+        }
     }
 }

@@ -58,6 +58,31 @@ internal static class PortalStorage
     }
 
     /// <summary>
+    ///  Refuses to start when the config, keys or data folder is the web root or inside it: the
+    ///  static files there are served without sign-in, so sites.json, an appsettings.json with
+    ///  secrets in it, or the sign-in keys (which can forge a session) would be anyone's.
+    /// </summary>
+    public static void CheckNotServed(IConfiguration configuration, string contentRoot, string webRoot)
+    {
+        foreach (var key in new[] { ConfigPathKey, KeysPathKey, Activity.PortalDataFolder.DataPathKey })
+        {
+            if (configuration[key] is not { Length: > 0 } value) continue;
+            var folder = Path.GetFullPath(value, contentRoot);
+            if (IsInside(folder, webRoot))
+                throw new InvalidOperationException(
+                    $"{key} is '{value}', which is inside the web root ({webRoot}). Files there are served to anyone without signing in: use a folder outside it.");
+        }
+    }
+
+    /// <summary>The folder is <paramref name="root"/> or below it.</summary>
+    internal static bool IsInside(string folder, string root)
+    {
+        var relative = Path.GetRelativePath(Path.GetFullPath(root), Path.GetFullPath(folder));
+        return relative == "." || (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar)
+            && !relative.StartsWith(".." + Path.AltDirectorySeparatorChar));
+    }
+
+    /// <summary>
     ///  Where the settings that override appsettings.json start: the unprefixed environment
     ///  variables (the DOTNET_ and ASPNETCORE_ ones are host settings, added first).
     /// </summary>

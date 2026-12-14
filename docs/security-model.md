@@ -9,6 +9,8 @@ The portal holds API secrets for every site it lists, and can change those sites
 - A site's secret only goes to that site's own address. A `clientCredentials` token endpoint is always a path on the site itself.
 - When the portal requires HTTPS, it won't send a secret to a plain-HTTP site that isn't on the same machine.
 - The Azure DevOps token only goes to `dev.azure.com`, `*.visualstudio.com`, and hosts you list in `Deploy:AzureDevOps:AllowedHosts`.
+- Secrets aren't written to the log, the Activity history or alerts. The alert webhook's url isn't logged either, since for Slack and Teams the url is the secret.
+- The portal won't start if `Portal:ConfigPath`, `Portal:KeysPath` or `Portal:DataPath` is inside `wwwroot`, which is served to anyone.
 
 ## The browser can't choose what the portal calls
 
@@ -23,6 +25,7 @@ The portal holds API secrets for every site it lists, and can change those sites
 - Sign-in goes through a provider you set up. Outside Development the portal won't start without one.
 - An access rule must match before anyone can use the portal. Rules a stranger could meet, such as `Anyone` on GitHub, stop the portal starting.
 - Each request is checked against the rules as they are now, so removing a rule ends access straight away.
+- Without the admin role from a rule, every API call but `/api/me` is refused. Before sign-in the portal only answers with its sign-in providers (`/api/me`), its brand (`/api/brand`) and the front end's own files, which hold no site names, urls or settings.
 - Sessions end after 8 hours idle and 12 hours in total by default. Changing `Auth:SessionVersion` signs everyone out.
 
 See [Sign-in](sign-in.md).
@@ -36,7 +39,7 @@ See [Sign-in](sign-in.md).
 
 ## Audit
 
-Sign-ins, sign-outs, ended sessions, access rule reloads, and every action that changes a site (rebuilds, imports, Publisher runs, deploys, promotes, IIS actions) are written to the log as `AUDIT` lines with who did it. Keep them.
+Sign-ins, sign-outs, ended sessions, access rule reloads, and every action that changes a site (rebuilds, imports, Publisher runs, deploys, promotes, IIS actions) are written to the log as `AUDIT` lines with who did it. Keep them. The actions on sites also go in the Activity history (`activity.jsonl` in `Portal:DataPath`), which only admins can read.
 
 ## What's up to you
 
