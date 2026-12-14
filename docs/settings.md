@@ -35,6 +35,7 @@ The `uSync.Portal` package copies the schemas into the project folder on each bu
 | `Auth:DevLogin` | | Development only: the "Local developer" sign-in when no provider is set up. | [Sign-in](sign-in.md#in-development) |
 | `Deploy:GitHub:*` | | GitHub App or token for deploys. | [Deploys](deploys.md#github-actions) |
 | `Deploy:AzureDevOps:*` | | Azure DevOps token, organisation and allowed hosts. | [Deploys](deploys.md#azure-devops) |
+| `Alerts:*` | off | Background checks sent to a webhook or by email. | [Alerts](alerts.md) |
 | `SiteSecrets:<id>` | | Each site's secret, under its `secretRef`. Never in this file. | [Sites](sites.md#secrets) |
 
 ## Name and icon

@@ -30,7 +30,7 @@ export default defineConfig({
     siteTitle: 'uSync.Portal',
 
     nav: [
-      { text: 'Guide', link: '/getting-started', activeMatch: '^/(getting-started|umbraco-sites|sites|features|deploys|sign-in|settings)' },
+      { text: 'Guide', link: '/getting-started', activeMatch: '^/(getting-started|umbraco-sites|sites|features|deploys|alerts|sign-in|settings)' },
       { text: 'Hosting', link: '/hosting', activeMatch: '^/(hosting|docker|azure|security-model)' },
       { text: 'Extending', link: '/extending' },
       {
@@ -58,6 +58,7 @@ export default defineConfig({
           { text: 'Sites', link: '/sites' },
           { text: 'Features', link: '/features' },
           { text: 'Deploys', link: '/deploys' },
+          { text: 'Alerts', link: '/alerts' },
           { text: 'Sign-in', link: '/sign-in' },
           { text: 'Settings', link: '/settings' },
         ],
