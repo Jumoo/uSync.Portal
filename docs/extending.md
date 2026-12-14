@@ -88,12 +88,12 @@ Set `portal.Discover = false` to load only the components you add.
 
 | Property | What it is |
 | --- | --- |
-| `type` | `siteView`: a tab on a site's page. `infoSection`: a box in the Info view. |
+| `type` | `siteView`: a tab on a site's page. `infoSection`: a box in the Info view. `overviewColumn`: a column in the landing page's table of sites; its element gets `site` and `state` for each row and should render something short. |
 | `alias` | Unique. Registering the same alias again replaces it, so a component can replace a built-in view. |
 | `weight` | Higher comes first. |
 | `js` | The module that defines the element, next to the manifest. Loaded the first time the view opens. |
 | `elementName` | The custom element the module defines. |
-| `meta.label`, `meta.icon` | The tab's label, and a [UUI icon](https://uui.umbraco.com/) name. |
+| `meta.label`, `meta.icon` | The tab's label (the column heading, for `overviewColumn`), and a [UUI icon](https://uui.umbraco.com/) name. |
 | `meta.ownBox` | `siteView`: the view lays out its own `uui-box`es. Otherwise it goes in one box headed with the label. |
 | `meta.wide` | `infoSection`: the box runs the full width of the Info view. |
 | `conditions` | Which sites get it: `feature` (the site lists it in `sites.json`) and `siteType`. Every condition given must match. |

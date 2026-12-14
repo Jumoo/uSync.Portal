@@ -12,5 +12,5 @@ export { keyed } from 'lit/directives/keyed.js';
 export { api, describeError, sleep, has, isType, shortSha, safeHref, type ApiResult, type PartResult, type Site, type SiteStatus, type StatusFact } from './api.js';
 export { notify, confirmAction } from './ui.js';
 export { panelStyles } from './components/shared-styles.js';
-export { extensions, type Manifest, type ManifestInfoSection, type ManifestSiteView, type SiteViewContext } from './extensions/registry.js';
-export { siteStates, type SiteState } from './site-state.js';
+export { extensions, type Manifest, type ManifestInfoSection, type ManifestOverviewColumn, type ManifestSiteView, type SiteViewContext } from './extensions/registry.js';
+export { siteStates, statusLevel, shortVersion, type SiteState } from './site-state.js';
