@@ -43,13 +43,13 @@ export class CachePanelElement extends LitElement {
   render() {
     const busy = this._state === 'rebuilding';
     return html`
-      <p class="muted">Rebuilds the published content cache from the database. Use it when the front end shows stale content.</p>
-      <div class="row">
-        <uui-button look="primary" label="Rebuild published cache"
+      <uui-box headline="Cache">
+        <uui-button slot="header-actions" look="primary" label="Rebuild published cache"
           .state=${busy ? 'waiting' : this._state === 'done' ? 'success' : this._state === 'failed' ? 'failed' : undefined}
           ?disabled=${busy} @click=${() => this.#rebuild()}>Rebuild published cache</uui-button>
-      </div>
-      ${busy ? html`<uui-loader-bar></uui-loader-bar>` : nothing}
+        <p class="muted">Rebuilds the published content cache from the database. Use it when the front end shows stale content.</p>
+        ${busy ? html`<uui-loader-bar></uui-loader-bar>` : nothing}
+      </uui-box>
     `;
   }
 

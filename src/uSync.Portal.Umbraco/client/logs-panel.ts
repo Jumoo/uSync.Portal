@@ -135,7 +135,7 @@ export class LogsPanelElement extends LitElement {
   #filters() {
     const count = (level: string) => this._counts?.[level.toLowerCase() as keyof Levels];
     return html`
-      <div class="row filters">
+      <div slot="header-actions" class="filters">
         <uui-select label="Period" .options=${PERIODS.map((p) => ({ name: p.label, value: p.value, selected: p.value === this._since }))}
           @change=${(e: Event) => {
             this._since = (e.target as HTMLSelectElement).value;
@@ -221,14 +221,18 @@ export class LogsPanelElement extends LitElement {
   }
 
   render() {
-    return html`${this.#filters()}${this.#entries()}`;
+    return html`<uui-box headline="Logs">${this.#filters()}${this.#entries()}</uui-box>`;
   }
 
   static styles = [
     panelStyles,
     css`
       .filters {
-        justify-content: space-between;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--uui-size-space-3);
       }
       .levels {
         display: flex;
