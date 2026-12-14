@@ -32,6 +32,13 @@ public class SecurityTests
     public void ReturnUrl_must_be_a_plain_local_path(string? url, bool expected)
         => Assert.Equal(expected, PortalAuth.IsLocalUrl(url));
 
+    [Fact]
+    public void Background_requests_are_marked_by_their_header()
+    {
+        Assert.True(PortalAuth.IsBackground(Request((PortalAuth.BackgroundHeader, "1"))));
+        Assert.False(PortalAuth.IsBackground(Request(("X-Dashboard", "1"))));
+    }
+
     private static HttpRequest Request(params (string name, string value)[] headers)
     {
         var context = new DefaultHttpContext();

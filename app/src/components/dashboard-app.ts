@@ -137,6 +137,7 @@ export class DashboardAppElement extends LitElement {
 
   disconnectedCallback() {
     window.removeEventListener('hashchange', this.#onHash);
+    siteStates.stopPolling();
     super.disconnectedCallback();
   }
 
@@ -168,10 +169,13 @@ export class DashboardAppElement extends LitElement {
     this._selected = sites.body.some((s) => s.id === fromHash) ? fromHash : undefined;
     // every site's status up front, for the list; the open site reads the same copy.
     for (const site of sites.body) siteStates.load(site);
+    // and keep them current: a site going down or coming back shows within a minute.
+    siteStates.startPolling(sites.body);
   }
 
   async #signOut() {
     await api('/auth/logout', { method: 'POST' });
+    siteStates.stopPolling();
     this._sites = undefined;
     this._signedOut = true;
     await this.#load();

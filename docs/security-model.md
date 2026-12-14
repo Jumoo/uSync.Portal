@@ -26,7 +26,7 @@ The portal holds API secrets for every site it lists, and can change those sites
 - An access rule must match before anyone can use the portal. Rules a stranger could meet, such as `Anyone` on GitHub, stop the portal starting.
 - Each request is checked against the rules as they are now, so removing a rule ends access straight away.
 - Without the admin role from a rule, every API call but `/api/me` is refused. Before sign-in the portal only answers with its sign-in providers (`/api/me`), its brand (`/api/brand`) and the front end's own files, which hold no site names, urls or settings.
-- Sessions end after 8 hours idle and 12 hours in total by default. Changing `Auth:SessionVersion` signs everyone out.
+- Sessions end after 8 hours idle and 12 hours in total by default. The page re-checks site status every minute by itself; those requests carry `X-Portal-Background` and don't count as activity, so a tab left open still signs out when idle. Changing `Auth:SessionVersion` signs everyone out.
 
 See [Sign-in](sign-in.md).
 
