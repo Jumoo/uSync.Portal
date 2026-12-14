@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 using uSync.Portal.Activity;
@@ -67,6 +68,9 @@ public static class PortalHostExtensions
         // status for every site type: a type's own provider, or a plain request for its url.
         builder.Services.AddSingleton<HttpStatusProvider>();
         builder.Services.AddSingleton<SiteStatusService>();
+        // the https certificate's expiry, for every https site.
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<ISiteStatusContributor, CertificateStatus>();
         builder.Services.AddSingleton<ThumbnailService>();
 
         builder.AddPortalAuth();
