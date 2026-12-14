@@ -48,6 +48,13 @@ public static class PortalAuth
                 // idle for Auth:SessionHours ends a session; so does Auth:MaxSessionHours from sign-in.
                 options.ExpireTimeSpan = SessionRules.IdleTimeout(config);
                 options.SlidingExpiration = true;
+                // the page polls status by itself: that isn't someone using the portal, so it
+                // mustn't slide the idle expiry and keep an unattended session signed in.
+                options.Events.OnCheckSlidingExpiration = ctx =>
+                {
+                    if (IsBackground(ctx.HttpContext.Request)) ctx.ShouldRenew = false;
+                    return Task.CompletedTask;
+                };
 
                 // the front end is a single page: answer with status codes, never redirect.
                 options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
@@ -67,6 +74,7 @@ public static class PortalAuth
                 options.Events.OnValidatePrincipal = async ctx =>
                 {
                     if (ctx.Principal is null) return;
+
                     var services = ctx.HttpContext.RequestServices;
                     var live = services.GetRequiredService<LiveAuthSettings>();
                     var problem = PortalSessions.Problem(ctx.Principal, live.Current,
@@ -112,6 +120,12 @@ public static class PortalAuth
     ///  read the person's orgs follows the access rules as they are at sign-in, not at start-up,
     ///  so an Org rule added while the portal runs works without a restart.
     /// </summary>
+    /// <summary>Sent by the front end on requests it makes by itself, such as polling status.</summary>
+    public const string BackgroundHeader = "X-Portal-Background";
+
+    /// <summary>A request the page made by itself rather than for someone: it doesn't renew the session.</summary>
+    public static bool IsBackground(HttpRequest request) => request.Headers.ContainsKey(BackgroundHeader);
+
     private static void AddGitHub(AuthenticationBuilder auth, ProviderSettings provider)
     {
         auth.AddOAuth(provider.Key, provider.Name, options =>

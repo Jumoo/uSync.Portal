@@ -18,7 +18,7 @@ Each site gets a set of views, shown as tabs on its page. Info is always there; 
 | `deploy` | [Deploy](#deploy) | all | A `deploy` block, provider credentials, and the site agent |
 | `iis` | [IIS](#iis) | all | An `iis` block; the portal on the same Windows server |
 
-The landing page shows every site as a card, or, with the **Table** switch, as one row each: status, version, response time, deploy state and certificate side by side, sortable by any of them. Umbraco sites add the last 24 hours' errors and warnings and their packages with versions, so you can see which sites still need an upgrade. The choice is remembered in the browser.
+The landing page shows every site as a card, or, with the **Table** switch, as one row each: status, version, response time, deploy state and certificate side by side, sortable by any of them. Umbraco sites add the last 24 hours' errors and warnings and their packages with versions, so you can see which sites still need an upgrade. The choice is remembered in the browser. While the page is open and visible, it re-checks every site's status each minute (and deploy state every five), so a site going down or coming back shows without a refresh.
 
 A view only shows for the site types it supports, so listing `usync` on an `http` site does nothing. Component packages can add more features: see [Writing components](extending.md).
 

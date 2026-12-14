@@ -115,11 +115,19 @@ export interface ApiResult<T> {
   body: T;
 }
 
-export async function api<T = any>(path: string, options: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
+/** Sent on requests the page makes by itself (polling), so they don't keep an idle session alive. */
+export const backgroundHeader = 'X-Portal-Background';
+
+export async function api<T = any>(
+  path: string,
+  options: { method?: string; body?: unknown; background?: boolean } = {},
+): Promise<ApiResult<T>> {
+  // X-Dashboard: the server refuses state-changing calls without it (cross-site forms can't send it).
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Dashboard': '1' };
+  if (options.background) headers[backgroundHeader] = '1';
   const response = await fetch(path.startsWith('/') ? path : `/api/${path}`, {
     method: options.method ?? 'GET',
-    // X-Dashboard: the server refuses state-changing calls without it (cross-site forms can't send it).
-    headers: { 'Content-Type': 'application/json', 'X-Dashboard': '1' },
+    headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
 

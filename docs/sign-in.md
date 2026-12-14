@@ -179,7 +179,7 @@ Two differences from `appsettings.json`:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `Auth:SessionHours` | `8` | Hours idle that end a session. |
+| `Auth:SessionHours` | `8` | Hours idle that end a session. The page's own status polling doesn't count as activity. |
 | `Auth:MaxSessionHours` | `12` | Hours after sign-in that end a session, however busy. |
 | `Auth:SessionVersion` | | Change it to anything new to sign everyone out. |
 
