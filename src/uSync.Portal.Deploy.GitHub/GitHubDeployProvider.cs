@@ -102,6 +102,65 @@ public class GitHubDeployProvider : IDeployProvider
         };
     }
 
+    /// <summary>Cancels a run. GitHub answers 202, or 409 when the run has already finished.</summary>
+    public async Task<DeployResult> CancelRunAsync(DeployConfig deploy, string runId, CancellationToken cancellationToken = default)
+    {
+        var result = await SendAsync(HttpMethod.Post, $"/repos/{deploy.Repo}/actions/runs/{Uri.EscapeDataString(runId)}/cancel", null, cancellationToken);
+        return result.StatusCode switch
+        {
+            >= 200 and < 300 => DeployResult.Ok(),
+            409 => DeployResult.Fail(409, "GitHub says the run has already finished."),
+            403 or 404 => DeployResult.Fail(403, $"GitHub refused to cancel the run ({result.StatusCode}). The token needs Actions read and write on {deploy.Repo}."),
+            _ => Fail(result),
+        };
+    }
+
+    /// <summary>
+    ///  A queued run is a job waiting for a runner with its labels. For self-hosted labels,
+    ///  check the repo's runners: none with those labels, all offline, or all busy. Listing
+    ///  runners needs Administration read; without it, say which labels it waits for.
+    ///  Runners shared from an organization aren't in the repo's list, so a self-hosted job
+    ///  with no match there only gets the labels.
+    /// </summary>
+    public async Task<string?> ExplainQueuedAsync(DeployConfig deploy, string runId, CancellationToken cancellationToken = default)
+    {
+        var jobs = await SendAsync(HttpMethod.Get, $"/repos/{deploy.Repo}/actions/runs/{Uri.EscapeDataString(runId)}/jobs?filter=latest", null, cancellationToken);
+        if (!jobs.IsSuccess) return null;
+
+        var job = (JsonNode.Parse(jobs.Body)?["jobs"]?.AsArray() ?? [])
+            .FirstOrDefault(j => j?["status"]?.GetValue<string>() is "queued" or "waiting" or "pending");
+        var labels = (job?["labels"]?.AsArray() ?? []).Select(l => l?.GetValue<string>()).OfType<string>().ToList();
+        if (labels.Count == 0) return null;
+
+        var wanted = string.Join(", ", labels);
+        if (!labels.Contains("self-hosted", StringComparer.OrdinalIgnoreCase))
+            return $"Waiting for a GitHub-hosted runner ({wanted}). Check the account has Actions minutes left, and githubstatus.com.";
+
+        var list = await SendAsync(HttpMethod.Get, $"/repos/{deploy.Repo}/actions/runners?per_page=100", null, cancellationToken);
+        if (!list.IsSuccess)
+            return $"Waiting for a self-hosted runner with the labels {wanted}. Check one is online.";
+
+        var runners = (JsonNode.Parse(list.Body)?["runners"]?.AsArray() ?? [])
+            .Select(r => new
+            {
+                Name = r?["name"]?.GetValue<string>() ?? "?",
+                Online = r?["status"]?.GetValue<string>() == "online",
+                Busy = r?["busy"]?.GetValue<bool>() ?? false,
+                Labels = (r?["labels"]?.AsArray() ?? []).Select(l => l?["name"]?.GetValue<string>()).OfType<string>().ToList(),
+            })
+            .Where(r => labels.All(l => r.Labels.Contains(l, StringComparer.OrdinalIgnoreCase)))
+            .ToList();
+
+        static string Names(IEnumerable<string> names) => string.Join(", ", names);
+        if (runners.Count == 0)
+            return $"No runner on {deploy.Repo} has the labels {wanted}. Register one, or check an organization runner is shared with the repo.";
+        if (!runners.Any(r => r.Online))
+            return $"The runner{(runners.Count == 1 ? "" : "s")} with the labels {wanted} ({Names(runners.Select(r => r.Name))}) {(runners.Count == 1 ? "is" : "are")} offline. Start {(runners.Count == 1 ? "it" : "one")} to run the deploy.";
+        if (runners.Where(r => r.Online).All(r => r.Busy))
+            return $"{Names(runners.Where(r => r.Online).Select(r => r.Name))} {(runners.Count(r => r.Online) == 1 ? "is" : "are")} busy with another job. The deploy starts when {(runners.Count(r => r.Online) == 1 ? "it's" : "one is")} free.";
+        return null;
+    }
+
     /// <summary>
     ///  GitHub's ahead_by counts commits in head that base lacks; with base = the site and
     ///  head = the branch, that's how far the site is behind.

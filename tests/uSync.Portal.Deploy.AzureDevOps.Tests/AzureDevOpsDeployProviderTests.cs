@@ -177,6 +177,31 @@ public class AzureDevOpsDeployProviderTests
     }
 
     [Fact]
+    public async Task Cancel_patches_the_build_to_cancelling()
+    {
+        var (provider, stub) = Create();
+        stub.On("/_apis/build/builds/501?", """{ "id": 501, "status": "cancelling" }""");
+
+        var result = await provider.CancelRunAsync(Site(), "501");
+
+        Assert.True(result.IsSuccess);
+        var request = stub.Requests.Single();
+        Assert.Equal(("PATCH", $"{Base}/_apis/build/builds/501?api-version=7.1"), (request.Method, request.Url));
+        Assert.Equal("cancelling", JsonNode.Parse(request.Body!)!["status"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Cancel_needs_a_numeric_build_id()
+    {
+        var (provider, stub) = Create();
+
+        var result = await provider.CancelRunAsync(Site(), "../501");
+
+        Assert.Equal(400, result.StatusCode);
+        Assert.Empty(stub.Requests);
+    }
+
+    [Fact]
     public async Task Unknown_pipeline_name_says_so()
     {
         var (provider, stub) = Create();

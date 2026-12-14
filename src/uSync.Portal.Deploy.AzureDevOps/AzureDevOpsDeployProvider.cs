@@ -161,6 +161,18 @@ public class AzureDevOpsDeployProvider : IDeployProvider
         return result.Ok ? DeployResult.Ok() : result.As<object>();
     }
 
+    /// <summary>Cancels a build: a PATCH that sets its status to cancelling. Needs Build (read and execute).</summary>
+    public async Task<DeployResult> CancelRunAsync(DeployConfig deploy, string runId, CancellationToken cancellationToken = default)
+    {
+        if (Locate(deploy) is not { } at) return BadConfig<object>(deploy);
+        if (!int.TryParse(runId, out var id)) return DeployResult.Fail(400, $"'{runId}' isn't an Azure DevOps build id.");
+
+        var result = await SendAsync(at, HttpMethod.Patch, $"{at.Project}/_apis/build/builds/{id}?{ApiVersion}", new { status = "cancelling" }, cancellationToken);
+        return result.Ok ? DeployResult.Ok()
+            : result.Status is 403 ? DeployResult.Fail(403, $"Azure DevOps refused to cancel build {id}. The token needs Build (read and execute).")
+            : result.As<object>();
+    }
+
     /// <summary>
     ///  Azure Repos has no fast-forward call: a ref update moves a branch anywhere. So check
     ///  first that the branch has nothing sha lacks, then update with the head we checked as the

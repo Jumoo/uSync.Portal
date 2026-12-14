@@ -22,12 +22,8 @@ public class DeployComponent : IPortalComponent
 
         deploy.MapGet("state", State);
 
-        deploy.MapGet("runs", async (string id, DeployProviders providers, CancellationToken ct) =>
-        {
-            if (providers.For(id, needsWorkflow: true) is not { } d) return providers.NotFound(id);
-            var runs = await d.Provider.ListRunsAsync(d.Config, 5, ct);
-            return runs.IsSuccess ? Results.Json(new { runs = runs.Value }) : Problem(runs);
-        });
+        deploy.MapGet("runs", Runs);
+        deploy.MapPost("runs/{runId}/cancel", Cancel);
 
         deploy.MapPost("", async (string id, DeployProviders providers, SiteActions actions, CancellationToken ct) =>
         {
@@ -78,6 +74,45 @@ public class DeployComponent : IPortalComponent
     }
 
     public record PromoteRequest(string Sha);
+
+    /// <summary>How long a run can sit queued before the Deploy tab asks the provider why.</summary>
+    internal static readonly TimeSpan QueuedTooLong = TimeSpan.FromMinutes(1);
+
+    /// <summary>The site's last few runs, newest first, with why a long-queued one hasn't started.</summary>
+    private static async Task<IResult> Runs(string id, DeployProviders providers, CancellationToken ct)
+    {
+        if (providers.For(id, needsWorkflow: true) is not { } d) return providers.NotFound(id);
+        var result = await d.Provider.ListRunsAsync(d.Config, 5, ct);
+        if (result.Value is not { } runs) return Problem(result);
+
+        // only the run that's holding things up, and only once it has waited a while.
+        var stuck = runs.FirstOrDefault(r => r.Status == "queued" && DateTimeOffset.UtcNow - r.CreatedAt > QueuedTooLong);
+        if (stuck is not null && await d.Provider.ExplainQueuedAsync(d.Config, stuck.Id, ct) is { } why)
+            runs = runs.Select(r => r == stuck ? r with { Waiting = why } : r).ToList();
+
+        return Results.Json(new { runs });
+    }
+
+    /// <summary>
+    ///  Cancels one of the site's runs. The run id comes from the browser, so it has to be one of
+    ///  the runs this site's deploy lists (same workflow, same branch), and not finished.
+    /// </summary>
+    private static async Task<IResult> Cancel(string id, string runId, DeployProviders providers, SiteActions actions, CancellationToken ct)
+    {
+        if (providers.For(id, needsWorkflow: true) is not { } d) return providers.NotFound(id);
+
+        var runs = await d.Provider.ListRunsAsync(d.Config, 20, ct);
+        if (runs.Value is null) return Problem(runs);
+        if (runs.Value.FirstOrDefault(r => r.Id == runId) is not { } run)
+            return Results.NotFound(new { title = "That isn't one of this site's recent deploy runs." });
+        if (run.Status == "completed")
+            return Results.Conflict(new { title = "That run has already finished." });
+
+        actions.Audit(id, $"cancel deploy run {run.Id} ({run.Title}) {d.Config.Repo} {d.Config.Workflow}@{d.Config.Ref} ({d.Provider.Type})");
+
+        var result = await d.Provider.CancelRunAsync(d.Config, run.Id, ct);
+        return result.IsSuccess ? Results.Json(new { cancelling = true, run.Id }, statusCode: 202) : Problem(result);
+    }
 
     /// <summary>What the site runs, what its branch is at, and the commits in between.</summary>
     private static async Task<IResult> State(string id, DeployProviders providers, SiteClient client, CancellationToken ct)

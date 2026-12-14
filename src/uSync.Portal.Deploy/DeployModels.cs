@@ -33,4 +33,8 @@ public record CompareInfo(string Status, int BehindBy, int AheadBy, IReadOnlyLis
 /// <param name="Status">queued, in_progress or completed</param>
 /// <param name="Conclusion">once completed: success, failure, cancelled or skipped</param>
 /// <param name="Sha">the short sha it built</param>
-public record DeployRun(string Id, string? Title, string Status, string? Conclusion, string? Actor, string? Sha, DateTimeOffset CreatedAt, string? Url);
+public record DeployRun(string Id, string? Title, string Status, string? Conclusion, string? Actor, string? Sha, DateTimeOffset CreatedAt, string? Url)
+{
+    /// <summary>For a run that has been queued a while: why it hasn't started, if the provider can tell.</summary>
+    public string? Waiting { get; init; }
+}
