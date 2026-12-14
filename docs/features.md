@@ -24,7 +24,9 @@ Everything that changes a site (a rebuild, an import, a deploy, an IIS action) i
 
 ## Info
 
-The site's status, response time and version, a thumbnail of its home page, and facts other features add (such as how uSync's import at startup went). Umbraco sites also get an Umbraco box with the server's details.
+The site's status, response time and version, a thumbnail of its home page, and facts other features add (such as how uSync's import at startup went).
+
+For an `https` site, the facts include its **certificate**: when it expires, amber from 30 days before and red from 7 days before or once it has. It's also amber when the portal's server doesn't trust the certificate or it doesn't match the host. The portal reads the certificate itself, with a TLS handshake from its own server, at most once an hour per host. The [IIS](#iis) view marks binding certificates the same way. Umbraco sites also get an Umbraco box with the server's details.
 
 The thumbnail is a screenshot taken by a headless browser on the portal's server. Where that can't run, the view shows "No preview": see [Hosting](hosting.md#thumbnails).
 

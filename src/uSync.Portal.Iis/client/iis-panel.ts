@@ -316,9 +316,15 @@ export class IisPanelElement extends LitElement {
     if (!b.thumbprint) return html`<span class="muted">none</span>`;
     const cert = this._certs?.find((c) => c.thumbprint === b.thumbprint);
     if (!cert) return html`<code title=${b.thumbprint}>${b.thumbprint.slice(0, 8)}…</code>`;
-    const expired = new Date(cert.notAfter) < new Date();
+    const notAfter = new Date(cert.notAfter);
+    const days = Math.floor((notAfter.getTime() - Date.now()) / 86_400_000);
+    // the same steps as the portal's own certificate check: amber within 30 days, red within 7.
+    const color = days < 7 ? 'danger' : days < 30 ? 'warning' : undefined;
+    const when = `${days < 0 ? 'expired' : 'expires'} ${notAfter.toLocaleDateString()}`;
     return html`<span title=${`${cert.subject}\n${cert.thumbprint}`}>${cert.friendlyName ?? cert.subject}</span>
-      <span class=${expired ? 'error' : 'muted'}>· ${expired ? 'expired' : 'expires'} ${new Date(cert.notAfter).toLocaleDateString()}</span>`;
+      ${color
+        ? html`<uui-tag look="secondary" color=${color}>${days < 0 ? when : `${when}, in ${days} day${days === 1 ? '' : 's'}`}</uui-tag>`
+        : html`<span class="muted">· ${when}</span>`}`;
   }
 
   #renderBindings(s: IisState) {
