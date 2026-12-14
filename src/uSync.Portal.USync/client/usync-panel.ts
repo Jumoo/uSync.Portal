@@ -322,16 +322,22 @@ export class USyncPanelElement extends LitElement {
     if (!this._groups) return html`<uui-loader-bar></uui-loader-bar>`;
     if (!this._groups.length) return html`<p class="empty">uSync has no handler groups for this set.</p>`;
 
+    // one column per action (Report, Import, Export…), so each sits in the same place on every row.
+    const keys = [...new Set(this._groups.flatMap((g) => g.buttons.map((b) => b.key)))];
+
     return html`<uui-table aria-label="uSync handler groups">
       <uui-table-head>
         <uui-table-head-cell>Group</uui-table-head-cell>
         <uui-table-head-cell>Last sync</uui-table-head-cell>
-        <uui-table-head-cell></uui-table-head-cell>
+        ${keys.map((k) => html`<uui-table-head-cell class="action"><span class="visually-hidden">${k}</span></uui-table-head-cell>`)}
       </uui-table-head>
       ${this._groups.map((g) => html`<uui-table-row>
         <uui-table-cell class="name">${g.groupName}</uui-table-cell>
         <uui-table-cell class="muted">${formatDate(g.lastSync)}</uui-table-cell>
-        <uui-table-cell class="actions">${g.buttons.map((b) => this.#renderButton(g, b))}</uui-table-cell>
+        ${keys.map((k) => {
+          const b = g.buttons.find((x) => x.key === k);
+          return html`<uui-table-cell class="action">${b ? this.#renderButton(g, b) : nothing}</uui-table-cell>`;
+        })}
       </uui-table-row>`)}
     </uui-table>`;
   }
@@ -438,6 +444,28 @@ export class USyncPanelElement extends LitElement {
       }
       .actions > * + * {
         margin-left: var(--uui-size-space-2);
+      }
+      /* each action column is as wide as its widest button, and every button fills it */
+      .action {
+        width: 1%;
+        white-space: nowrap;
+        padding-left: var(--uui-size-space-1);
+        padding-right: var(--uui-size-space-1);
+      }
+      .action > uui-button,
+      .action > uui-button-group {
+        width: 100%;
+      }
+      .action > uui-button-group > uui-button:first-child {
+        flex: 1;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
       }
       .menu {
         min-width: 180px;

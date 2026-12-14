@@ -18,7 +18,7 @@
       "weight": 700,
       "js": "logs-panel.js",
       "elementName": "uds-logs-panel",
-      "meta": { "label": "Logs", "icon": "clipboard" },
+      "meta": { "label": "Logs", "icon": "clipboard", "ownBox": true },
       "conditions": { "feature": "logs", "siteType": "umbraco" }
     },
     {
@@ -48,7 +48,7 @@
       "weight": 400,
       "js": "cache-panel.js",
       "elementName": "uds-cache-panel",
-      "meta": { "label": "Cache", "icon": "document" },
+      "meta": { "label": "Cache", "icon": "document", "ownBox": true },
       "conditions": { "feature": "cache", "siteType": "umbraco" }
     }
   ]
