@@ -6,7 +6,7 @@ import { appliesTo, extensions, loadElement, type ManifestOverviewColumn } from 
 import { shortVersion, siteStates, statusLevel, syncLevel, type SiteState } from '../site-state.js';
 
 type View = 'cards' | 'table';
-type SortKey = 'site' | 'status' | 'version' | 'response' | 'deploy';
+type SortKey = 'site' | 'status' | 'version' | 'response' | 'deploy' | 'certificate';
 
 const viewKey = 'uds-overview-view';
 
@@ -20,6 +20,13 @@ const compareVersions = (a?: string, b?: string) => {
     if (d) return d;
   }
   return 0;
+};
+
+/** The certificate fact the portal adds for https sites (CertificateStatus). */
+const certificate = (state: SiteState) => state.status?.facts.find((f) => f.label === 'Certificate');
+const certificateRank = (state: SiteState) => {
+  const c = certificate(state);
+  return !c ? 3 : c.color === 'danger' ? 0 : c.color === 'warning' ? 1 : 2;
 };
 
 const statusRank = (state: SiteState) =>
@@ -84,6 +91,8 @@ export class SiteOverviewElement extends LitElement {
         return compareVersions(shortVersion(sa), shortVersion(sb));
       case 'response':
         return (sa.status?.responseMs ?? Infinity) - (sb.status?.responseMs ?? Infinity);
+      case 'certificate':
+        return certificateRank(sa) - certificateRank(sb);
       case 'deploy':
         return (syncLevel(sa)?.label ?? '~').localeCompare(syncLevel(sb)?.label ?? '~');
       default:
@@ -153,6 +162,7 @@ export class SiteOverviewElement extends LitElement {
         ${this.#head('version', 'Version')}
         ${this.#head('response', 'Response', 'num')}
         ${this.#head('deploy', 'Deploy')}
+        ${this.#head('certificate', 'Certificate')}
         ${columns.map((c) => html`<uui-table-head-cell>${c.meta.label}</uui-table-head-cell>`)}
       </uui-table-head>
       ${repeat(sites, (s) => s.id, (site) => {
@@ -172,10 +182,19 @@ export class SiteOverviewElement extends LitElement {
           <uui-table-cell>${sync
             ? html`<uui-tag look="secondary" color=${sync.color} title=${sync.title}>${sync.label}</uui-tag>`
             : html`<span class="muted">–</span>`}</uui-table-cell>
+          <uui-table-cell>${this.#certificate(state)}</uui-table-cell>
           ${columns.map((c) => html`<uui-table-cell>${this.#cell(c, site)}</uui-table-cell>`)}
         </uui-table-row>`;
       })}
     </uui-table>`;
+  }
+
+  #certificate(state: SiteState) {
+    const c = certificate(state);
+    if (!c) return html`<span class="muted">–</span>`;
+    // "expires 2027-03-15 (in 90 days)": the date alone, unless it needs attention.
+    const short = c.color === 'positive' ? c.value.replace(/^expires (\S+).*$/, '$1') : c.value.replace(/^expires /, '');
+    return html`<uui-tag look="secondary" color=${c.color ?? 'default'} title=${c.value}>${short}</uui-tag>`;
   }
 
   #switch() {
