@@ -81,11 +81,11 @@ docker compose pull
 docker compose up -d
 ```
 
-To choose when you upgrade, pin a version in `compose.yaml` instead, such as `ghcr.io/jumoo/usync-portal:0.1.1-beta`, and change it when you're ready. The [releases page](https://github.com/Jumoo/uSync.Portal/releases) says what's in each one.
+To choose when you upgrade, pin a version in `compose.yaml` instead, such as `ghcr.io/jumoo/usync-portal:0.2.0-beta`, and change it when you're ready. The [releases page](https://github.com/Jumoo/uSync.Portal/releases) says what's in each one.
 
 | Tag | Moves with |
 | --- | --- |
-| `<version>`, such as `0.1.1-beta` | nothing: it's that release |
+| `<version>`, such as `0.2.0-beta` | nothing: it's that release |
 | `preview` | every pre-release |
 | `<major>.<minor>`, such as `1.0` | every stable release in that line |
 | `latest` | every stable release |
