@@ -17,7 +17,7 @@ There's no database. Everything the portal knows comes from a few files, and eve
 | The sites | `sites.json` |
 | Settings and secrets | `appsettings.json`, environment variables, user secrets or Key Vault |
 | The sign-in keys | A folder ASP.NET Core picks, or `Portal:KeysPath` (see [Data protection keys](#data-protection-keys)) |
-| Who did what | The log's `AUDIT` lines, wherever your logs go (see [Logs](#logs)) |
+| Who did what | The log's `AUDIT` lines, wherever your logs go (see [Logs](#logs)), and `activity.jsonl` in `Portal:DataPath` (`App_Data` by default) for the [Activity](features.md#activity) page |
 
 To back up a portal, keep its `sites.json` and settings. Losing the keys only signs everyone out. To move a portal, deploy it somewhere new with the same files. Home page thumbnails are kept in memory for 10 minutes and taken again after that.
 

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 
+using uSync.Portal.Activity;
 using uSync.Portal.Auth;
 using uSync.Portal.Sites;
 
@@ -10,7 +11,7 @@ namespace uSync.Portal.Endpoints;
 ///  What most site endpoints need, injected as one parameter: the site list, the client that
 ///  calls sites, and <see cref="Forward"/>, which does the checks and the audit line.
 /// </summary>
-public class SiteActions(SiteRegistry registry, SiteClient client, ILogger<SiteActions> logger, IHttpContextAccessor http)
+public class SiteActions(SiteRegistry registry, SiteClient client, ILogger<SiteActions> logger, IHttpContextAccessor http, ActivityLog activity)
 {
     public SiteRegistry Registry { get; } = registry;
     public SiteClient Client { get; } = client;
@@ -50,7 +51,7 @@ public class SiteActions(SiteRegistry registry, SiteClient client, ILogger<SiteA
         return PortalResults.Raw(result);
     }
 
-    /// <summary>Writes the AUDIT line for an action on a site.</summary>
+    /// <summary>Writes the AUDIT line for an action on a site, and adds it to the Activity page.</summary>
     public void Audit(SiteConfig site, string action) => Audit(site.Id, action);
 
     public void Audit(string siteId, string action)
@@ -58,5 +59,6 @@ public class SiteActions(SiteRegistry registry, SiteClient client, ILogger<SiteA
         var user = http.HttpContext?.User;
         logger.LogInformation("AUDIT {user} ({provider}) ran '{action}' on {site}",
             user?.UserName(), user?.Provider(), action, siteId);
+        activity.Add(new ActivityEntry(DateTimeOffset.UtcNow, user?.UserName(), user?.Provider(), siteId, action));
     }
 }

@@ -25,4 +25,13 @@ export const manifests: Manifest[] = [
     meta: { label: 'Deploy', icon: 'play', ownBox: true },
     conditions: { feature: 'deploy' },
   },
+  {
+    type: 'siteView',
+    alias: 'uds.siteView.activity',
+    name: 'Activity',
+    weight: 100,
+    element: () => import('../components/panels/activity-panel.js'),
+    elementName: 'uds-activity-panel',
+    meta: { label: 'Activity', icon: 'clipboard', ownBox: true },
+  },
 ];
