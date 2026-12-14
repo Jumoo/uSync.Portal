@@ -14,7 +14,10 @@ namespace uSync.Portal.Deploy;
 public class DeployComponent : IPortalComponent
 {
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
-        => services.AddSingleton<DeployProviders>();
+    {
+        services.AddSingleton<DeployProviders>();
+        services.AddSingleton<uSync.Portal.Alerts.IAlertCheck, DeployAlertCheck>();
+    }
 
     public void MapEndpoints(PortalEndpoints endpoints)
     {

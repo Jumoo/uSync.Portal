@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.Hosting.StaticWebAssets;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 
 using uSync.Portal.Activity;
+using uSync.Portal.Alerts;
 using uSync.Portal.Auth;
 using uSync.Portal.Components;
 using uSync.Portal.Endpoints;
@@ -72,6 +73,14 @@ public static class PortalHostExtensions
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<ISiteStatusContributor, CertificateStatus>();
         builder.Services.AddSingleton<ThumbnailService>();
+
+        // alerts: checks run in the background and go to whichever channels are set up.
+        builder.Services.Configure<AlertOptions>(builder.Configuration.GetSection(AlertOptions.Section));
+        builder.Services.AddHttpClient(WebhookAlertChannel.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+        builder.Services.AddSingleton<IAlertCheck, StatusAlertCheck>();
+        builder.Services.AddSingleton<IAlertChannel, WebhookAlertChannel>();
+        builder.Services.AddSingleton<IAlertChannel, EmailAlertChannel>();
+        builder.Services.AddHostedService<AlertMonitor>();
 
         builder.AddPortalAuth();
 

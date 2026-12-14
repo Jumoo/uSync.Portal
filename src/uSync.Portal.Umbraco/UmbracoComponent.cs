@@ -17,6 +17,7 @@ public class UmbracoComponent : IPortalComponent
     public void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSiteType(UmbracoSiteType.Definition);
+        services.AddSingleton<uSync.Portal.Alerts.IAlertCheck, UmbracoErrorAlertCheck>();
         services.AddSingleton<ISiteStatusProvider, UmbracoStatusProvider>();
         services.AddPortalClientManifest<UmbracoComponent>();
     }
