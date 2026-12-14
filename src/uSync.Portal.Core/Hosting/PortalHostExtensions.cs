@@ -51,6 +51,8 @@ public static class PortalHostExtensions
         // app's folder, or in Portal:ConfigPath's (the container image's mounted /config).
         PortalStorage.AddConfigFiles(builder.Configuration, builder.Configuration, builder.Environment.ContentRootPath);
         builder.Services.Configure<SitesOptions>(builder.Configuration);
+        // wwwroot is served to anyone: none of the portal's own folders may be in it.
+        PortalStorage.CheckNotServed(builder.Configuration, builder.Environment.ContentRootPath, webRoot);
         PortalStorage.AddKeys(builder.Services, builder.Configuration, builder.Environment.ContentRootPath);
 
         builder.Services.AddHttpContextAccessor();
@@ -76,7 +78,7 @@ public static class PortalHostExtensions
 
         // alerts: checks run in the background and go to whichever channels are set up.
         builder.Services.Configure<AlertOptions>(builder.Configuration.GetSection(AlertOptions.Section));
-        builder.Services.AddHttpClient(WebhookAlertChannel.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+        WebhookAlertChannel.AddClient(builder.Services);
         builder.Services.AddSingleton<IAlertCheck, StatusAlertCheck>();
         builder.Services.AddSingleton<IAlertChannel, WebhookAlertChannel>();
         builder.Services.AddSingleton<IAlertChannel, EmailAlertChannel>();

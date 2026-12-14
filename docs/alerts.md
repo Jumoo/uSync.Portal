@@ -46,6 +46,8 @@ Each alert is POSTed as JSON:
 
 With `Alerts:Webhook:Secret` set, each request carries `X-Portal-Signature: sha256=<hex>`: the HMAC-SHA256 of the body with the secret. Check it on the receiving end before trusting the body.
 
+A Slack or Teams webhook url is itself a secret: keep it in user secrets or an environment variable, not `appsettings.json`. The portal doesn't write it to the log, and doesn't follow a redirect from it: a 3xx answer counts as a failed send.
+
 ## Email
 
 ```json

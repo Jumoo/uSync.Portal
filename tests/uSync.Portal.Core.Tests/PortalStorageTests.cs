@@ -110,4 +110,36 @@ public sealed class PortalStorageTests : IDisposable
         var folder = Assert.IsType<Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository>(repository).Directory;
         Assert.Equal(keys, folder.FullName);
     }
+
+    [Theory]
+    [InlineData(PortalStorage.ConfigPathKey, "wwwroot")]
+    [InlineData(PortalStorage.KeysPathKey, "wwwroot/keys")]
+    [InlineData(PortalStorage.ConfigPathKey, "./wwwroot/config/")]
+    [InlineData(uSync.Portal.Activity.PortalDataFolder.DataPathKey, "wwwroot/data")]
+    public void A_folder_inside_the_web_root_stops_the_portal_starting(string key, string value)
+    {
+        var app = Folder("served");
+        var config = new ConfigurationBuilder().AddInMemoryCollection([new(key, value)]).Build();
+
+        var error = Assert.Throws<InvalidOperationException>(() => PortalStorage.CheckNotServed(config, app, Path.Combine(app, "wwwroot")));
+        Assert.Contains(key, error.Message);
+    }
+
+    [Theory]
+    [InlineData("config")]
+    [InlineData("App_Data")]
+    [InlineData("wwwroot-keys")]
+    [InlineData("../elsewhere")]
+    public void Folders_outside_the_web_root_are_fine(string value)
+    {
+        var app = Folder("outside");
+        var config = new ConfigurationBuilder().AddInMemoryCollection(
+        [
+            new(PortalStorage.ConfigPathKey, value),
+            new(PortalStorage.KeysPathKey, value),
+            new(uSync.Portal.Activity.PortalDataFolder.DataPathKey, value),
+        ]).Build();
+
+        PortalStorage.CheckNotServed(config, app, Path.Combine(app, "wwwroot"));
+    }
 }
