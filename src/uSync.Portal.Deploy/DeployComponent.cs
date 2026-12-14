@@ -33,6 +33,15 @@ public class DeployComponent : IPortalComponent
         {
             if (providers.For(id, needsWorkflow: true) is not { } d) return providers.NotFound(id);
 
+            // one deploy at a time: a second would queue behind the first, or race it on the server.
+            // if the runs can't be read, let the deploy go ahead rather than block it.
+            var runs = await d.Provider.ListRunsAsync(d.Config, 5, ct);
+            if (runs.Value?.FirstOrDefault(r => r.Status != "completed") is { } active)
+                return Results.Conflict(new
+                {
+                    title = $"A deploy is already {(active.Status == "in_progress" ? "running" : "queued")} ({active.Title ?? $"#{active.Id}"}). Wait for it to finish.",
+                });
+
             actions.Audit(id, $"deploy {d.Config.Repo} {d.Config.Workflow}@{d.Config.Ref} ({d.Provider.Type})");
 
             var result = await d.Provider.StartDeployAsync(d.Config, ct);
