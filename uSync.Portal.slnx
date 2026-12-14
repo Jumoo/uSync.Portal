@@ -19,6 +19,7 @@
     <Project Path="tests/uSync.Portal.Agent.Tests/uSync.Portal.Agent.Tests.csproj" />
     <Project Path="tests/uSync.Portal.Core.Tests/uSync.Portal.Core.Tests.csproj" />
     <Project Path="tests/uSync.Portal.Deploy.AzureDevOps.Tests/uSync.Portal.Deploy.AzureDevOps.Tests.csproj" />
+    <Project Path="tests/uSync.Portal.Deploy.GitHub.Tests/uSync.Portal.Deploy.GitHub.Tests.csproj" />
   </Folder>
   <Folder Name="/templates/">
     <Project Path="templates/uSync.Portal.Templates.csproj" />

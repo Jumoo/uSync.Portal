@@ -36,6 +36,18 @@ Everything about a deploy (the repo, branch, workflow and inputs) comes from `si
 
 A site runs one deploy at a time. While one of its runs is queued or running, wherever it was started, Deploy and Promote are off and the view links to that run; the portal also refuses a new deploy for the site until it finishes.
 
+## A deploy that's queued or running
+
+The view shows the run that's holding Deploy up, with a **Cancel** button. Cancelling a queued run changes nothing on the site. Cancelling one that has started can leave the site half deployed, so check it after and deploy again if needed. Cancels are audited like deploys.
+
+A run still queued after a minute hasn't been picked up, and the view says so. With GitHub Actions it also says why, when it can tell:
+
+- the self-hosted runner with the job's labels is offline, or busy with another job;
+- no runner on the repo has those labels;
+- or, for GitHub-hosted runners, to check the account's Actions minutes.
+
+Naming the runner needs the token to read the repo's runners (**Administration: read**). Without it, the view names the labels the job waits for. Runners shared from an organisation aren't in the repo's list, so the view can't check those.
+
 ## What the view shows
 
 The portal compares the commit the site reports with the head of its branch:
@@ -72,7 +84,7 @@ Give the portal a GitHub App (better) or a fine-grained personal access token, i
 | `Deploy:GitHub:PrivateKey` | The app's private key (PEM). `\n` in the value is read as a line break. |
 | `Deploy:GitHub:Token` | Or a fine-grained token. |
 
-The app or token needs **Actions: read and write** on the site repos, and **Contents: read and write** to promote. A GitHub App is owned by the organisation, limited to the repos it's installed on, and its tokens last an hour, so prefer it to a personal token. When both are set, the app is used.
+The app or token needs **Actions: read and write** on the site repos (to start and cancel runs), and **Contents: read and write** to promote. **Administration: read** is optional: with it, a stuck deploy names the runner it's waiting for. A GitHub App is owned by the organisation, limited to the repos it's installed on, and its tokens last an hour, so prefer it to a personal token. When both are set, the app is used.
 
 With neither, the view can list runs on public repos but can't start one.
 
@@ -90,7 +102,7 @@ With neither, the view can list runs on public repos but can't start one.
 
 | Setting | What it is |
 | --- | --- |
-| `Deploy:AzureDevOps:Token` | A personal access token with **Code: read and write** and **Build: read and execute**. Keep it out of `appsettings.json`. |
+| `Deploy:AzureDevOps:Token` | A personal access token with **Code: read and write** and **Build: read and execute** (to start and cancel runs). Keep it out of `appsettings.json`. |
 | `Deploy:AzureDevOps:Organization` | The default organisation, for sites that don't set `deploy.options.organization`. |
 | `Deploy:AzureDevOps:AllowedHosts` | Hosts of Azure DevOps Server instances the token may be sent to. |
 
@@ -108,4 +120,4 @@ Promoting doesn't start a deploy by itself. If your workflow runs on a push to t
 
 ## Audit
 
-Every deploy and promote is written to the portal's log as an `AUDIT` line, with who ran it and what it did.
+Every deploy, cancel and promote is written to the portal's log as an `AUDIT` line, with who ran it and what it did.

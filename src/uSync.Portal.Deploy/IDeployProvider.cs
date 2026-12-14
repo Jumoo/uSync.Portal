@@ -46,4 +46,20 @@ public interface IDeployProvider
     ///  409 when it isn't, 403 when the credentials can't write the branch. Never merge or force.
     /// </summary>
     Task<DeployResult> FastForwardAsync(DeployConfig deploy, string sha, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///  Stops one of the site's runs that hasn't finished. The deploy component has already
+    ///  checked <paramref name="runId"/> is one of the site's runs. A provider that can't cancel
+    ///  keeps this default, a 501.
+    /// </summary>
+    Task<DeployResult> CancelRunAsync(DeployConfig deploy, string runId, CancellationToken cancellationToken = default)
+        => Task.FromResult(DeployResult.Fail(501, $"{DisplayName} runs can't be cancelled from the portal."));
+
+    /// <summary>
+    ///  Why a queued run hasn't started, in a sentence people can act on: "the runner with these
+    ///  labels is offline", say. Null when the provider can't tell, or nothing looks wrong. Only
+    ///  asked about a run that has been queued for a while.
+    /// </summary>
+    Task<string?> ExplainQueuedAsync(DeployConfig deploy, string runId, CancellationToken cancellationToken = default)
+        => Task.FromResult<string?>(null);
 }

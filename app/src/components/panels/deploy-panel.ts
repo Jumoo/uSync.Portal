@@ -13,9 +13,19 @@ interface Run {
   sha?: string;
   createdAt: string;
   url: string;
+  /** for a run queued a while: why it hasn't started, when the provider can tell */
+  waiting?: string | null;
 }
 
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '');
+
+/** "3 minutes", for how long a run has waited. */
+const minutesSince = (iso: string) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  return m < 1 ? 'under a minute' : `${m} minute${m === 1 ? '' : 's'}`;
+};
+/** A run queued longer than this hasn't been picked up: say so. Matches the server's QueuedTooLong. */
+const QUEUED_TOO_LONG = 60_000;
 
 /**
  * Is the site running the head of its branch, what a deploy would bring in, the Deploy
@@ -33,6 +43,7 @@ export class DeployPanelElement extends LitElement {
     _runsError: { state: true },
     _deploying: { state: true },
     _promoting: { state: true },
+    _cancelling: { state: true },
   };
 
   declare site: Site;
@@ -42,6 +53,7 @@ export class DeployPanelElement extends LitElement {
   declare _runsError?: string;
   declare _deploying: boolean;
   declare _promoting: boolean;
+  declare _cancelling: boolean;
 
   #following = false;
 
@@ -49,6 +61,7 @@ export class DeployPanelElement extends LitElement {
     super();
     this._deploying = false;
     this._promoting = false;
+    this._cancelling = false;
   }
 
   get #canDeploy() {
@@ -133,7 +146,7 @@ export class DeployPanelElement extends LitElement {
         if (!run || run.id === before || this.#activeRun) continue;
 
         const good = run.conclusion === 'success';
-        notify(`Deploy ${run.conclusion}`, this.site.name, good ? 'positive' : 'danger');
+        notify(`Deploy ${run.conclusion}`, this.site.name, good ? 'positive' : run.conclusion === 'cancelled' ? 'default' : 'danger');
         // let the card re-read status and sync state, so the new commit and uSync's startup import show.
         if (good) {
           await this.#loadState();
@@ -144,6 +157,52 @@ export class DeployPanelElement extends LitElement {
     } finally {
       this.#following = false;
     }
+  }
+
+  async #cancel(run: Run) {
+    const ok = await confirmAction({
+      headline: `Cancel ${run.title ?? `run #${run.id}`}`,
+      message: run.status === 'queued'
+        ? `This run hasn't started, so cancelling it changes nothing on ${this.site.name}.`
+        : `This run has started. Cancelling it part way can leave ${this.site.name} half deployed: check the site after, and deploy again if needed.`,
+      confirmLabel: 'Cancel run',
+      color: 'danger',
+    });
+    if (!ok) return;
+
+    this._cancelling = true;
+    const result = await api(`sites/${this.site.id}/deploy/runs/${encodeURIComponent(run.id)}/cancel`, { method: 'POST' });
+    this._cancelling = false;
+    if (!result.ok) {
+      notify('Cancel failed', describeError(result), 'danger');
+      return;
+    }
+    notify('Cancelling the run', run.title ?? `#${run.id}`);
+    // the provider takes a moment to stop it; following the runs says when it has.
+    await this.#loadRuns();
+    if (this.#activeRun) this.#follow();
+  }
+
+  /** The run that's holding Deploy up: what it is, a Cancel button, and why it hasn't started if it's stuck. */
+  #renderActive(run: Run) {
+    const queued = run.status !== 'in_progress';
+    const stuck = queued && Date.now() - new Date(run.createdAt).getTime() > QUEUED_TOO_LONG;
+    return html`<div class="active">
+      <p class="active-run">
+        <uui-tag look="primary" color="warning">${queued ? 'queued' : 'running'}</uui-tag>
+        <span><a href=${safeHref(run.url) ?? '#'} target="_blank" rel="noopener">${run.title ?? `#${run.id}`}</a>
+          <span class="muted">· started ${when(run.createdAt)}. Deploy is off until it finishes.</span></span>
+        <uui-button compact look="outline" color="danger" label="Cancel run" .state=${this._cancelling ? 'waiting' : undefined}
+          ?disabled=${this._cancelling} @click=${() => this.#cancel(run)}>Cancel</uui-button>
+      </p>
+      ${stuck
+        ? html`<p class="stuck" role="status">
+            <uui-icon name="alert"></uui-icon>
+            <span><strong>Queued for ${minutesSince(run.createdAt)} and not started.</strong>
+              ${run.waiting ?? 'Nothing has picked it up: check the runner or agent that runs this deploy is online.'}</span>
+          </p>`
+        : nothing}
+    </div>`;
   }
 
   async #promote() {
@@ -302,13 +361,7 @@ export class DeployPanelElement extends LitElement {
                   <uui-icon name="play"></uui-icon> Deploy
                 </uui-button>
                 <p class="target">${d!.repo} · ${d!.workflow} <span class="muted">@ ${d!.ref}</span></p>
-                ${active
-                  ? html`<p class="active">
-                      <uui-tag look="primary" color="warning">${active.status === 'in_progress' ? 'running' : 'queued'}</uui-tag>
-                      <span><a href=${safeHref(active.url) ?? '#'} target="_blank" rel="noopener">${active.title ?? `#${active.id}`}</a>
-                        <span class="muted">· started ${when(active.createdAt)}. Deploy is off until it finishes.</span></span>
-                    </p>`
-                  : nothing}`
+                ${active ? this.#renderActive(active) : nothing}`
             : html`<p class="muted">This site tracks ${d?.ref} but has no deploy workflow.</p>`}
           ${this.#renderState()}
         </uui-box>
@@ -350,10 +403,31 @@ export class DeployPanelElement extends LitElement {
         font-size: 12px;
       }
       .active {
+        margin: 0 0 var(--uui-size-space-4);
+      }
+      .active-run {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: var(--uui-size-space-3);
-        margin: 0 0 var(--uui-size-space-4);
+        margin: 0;
+      }
+      .active-run uui-button {
+        margin-left: auto;
+      }
+      .stuck {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--uui-size-space-3);
+        margin: var(--uui-size-space-3) 0 0;
+        padding: var(--uui-size-space-3) var(--uui-size-space-4);
+        border-radius: var(--uui-border-radius);
+        background: var(--uui-color-warning);
+        color: var(--uui-color-warning-contrast);
+      }
+      .stuck uui-icon {
+        flex: none;
+        margin-top: 2px;
       }
       .label {
         font-weight: 700;
