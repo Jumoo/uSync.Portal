@@ -22,7 +22,13 @@ The landing page shows every site as a card, or, with the **Table** switch, as o
 
 A view only shows for the site types it supports, so listing `usync` on an `http` site does nothing. Component packages can add more features: see [Writing components](extending.md).
 
-Everything that changes a site (a rebuild, an import, a deploy, an IIS action) is written to the portal's log as an `AUDIT` line, with who did it.
+Everything that changes a site (a rebuild, an import, a deploy, an IIS action) is written to the portal's log as an `AUDIT` line, with who did it, and shows on the [Activity](#activity) page.
+
+## Activity
+
+**Activity** in the header lists what people have done to every site from the portal, newest first: who, when, which site and what. Each site has an Activity tab with its own history.
+
+The history is kept in `activity.jsonl` in the portal's data folder (`Portal:DataPath`, or `App_Data` in the app's folder; `/data` in the container image), so it survives restarts and upgrades without a database. The file starts again at 5 MB, keeping the previous one as `activity.1.jsonl`, and the pages show the newest 1,000 entries. If the portal can't write the folder, it logs a warning and keeps the history in memory until it restarts.
 
 ## Info
 

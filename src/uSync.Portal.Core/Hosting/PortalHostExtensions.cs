@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 
+using uSync.Portal.Activity;
 using uSync.Portal.Auth;
 using uSync.Portal.Components;
 using uSync.Portal.Endpoints;
@@ -60,6 +61,8 @@ public static class PortalHostExtensions
         builder.Services.AddSingleton<SiteAuthenticators>();
         builder.Services.AddSingleton<SiteClient>();
         builder.Services.AddScoped<SiteActions>();
+        builder.Services.AddSingleton(PortalDataFolder.From(builder.Configuration, builder.Environment.ContentRootPath));
+        builder.Services.AddSingleton<ActivityLog>();
 
         // status for every site type: a type's own provider, or a plain request for its url.
         builder.Services.AddSingleton<HttpStatusProvider>();
@@ -114,6 +117,7 @@ public static class PortalHostExtensions
         app.MapAuthEndpoints();
         app.MapPortalInfo();
         app.MapPortalBrand();
+        app.MapActivity();
 
         var sites = app.MapGroup("/api/sites").RequireAuthorization(PortalAuth.AdminPolicy);
         sites.MapGet("", (SiteRegistry registry, SiteTypes types) => Results.Json(registry.All.Select(s => new
