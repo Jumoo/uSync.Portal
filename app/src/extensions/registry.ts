@@ -70,9 +70,25 @@ export interface ManifestInfoSection extends ManifestBase {
   conditions?: SiteConditions;
 }
 
-export type Manifest = ManifestSiteView | ManifestInfoSection;
+/**
+ * A column in the landing page's table of sites, after the portal's own. The element is made
+ * once per site row and given `site` and `state` (the site's shared status); it should render
+ * something short. Sites the conditions don't match get an empty cell.
+ */
+export interface ManifestOverviewColumn extends ManifestBase {
+  type: 'overviewColumn';
+  element: () => Promise<unknown>;
+  elementName: string;
+  meta: {
+    /** the column heading */
+    label: string;
+  };
+  conditions?: SiteConditions;
+}
+
+export type Manifest = ManifestSiteView | ManifestInfoSection | ManifestOverviewColumn;
 /** the manifests that put an element on the page */
-export type ManifestWithElement = ManifestSiteView | ManifestInfoSection;
+export type ManifestWithElement = ManifestSiteView | ManifestInfoSection | ManifestOverviewColumn;
 type ManifestOf<T extends Manifest['type']> = Extract<Manifest, { type: T }>;
 
 /** Fires `change` when manifests are added or removed. */

@@ -68,7 +68,7 @@ Setting names in `.env` use `__` for each level: `Auth:Providers:github:ClientId
 
 ## Sign-in keys
 
-The sign-in cookie is protected by keys the portal keeps in `/data/keys`, on the `portal-data` volume. Keep the volume: if it goes, everyone is signed out, and nothing else is lost. `docker compose down` keeps it, `docker compose down -v` deletes it.
+The sign-in cookie is protected by keys the portal keeps in `/data/keys`, on the `portal-data` volume. The [activity history](features.md#activity) is there too, in `/data/activity.jsonl`. Keep the volume: if it goes, everyone is signed out and the Activity page starts empty, and nothing else is lost. `docker compose down` keeps it, `docker compose down -v` deletes it.
 
 Run one portal container per volume. Two portals that sign people in need to share their keys, as in [Hosting](hosting.md#data-protection-keys).
 

@@ -15,6 +15,7 @@ import { getTheme, toggleTheme, type Theme } from '../theme.js';
 // UUI's icon set has no sun or moon, so these two are drawn here (24px, stroke icons).
 const sunIcon = svg`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>`;
 const moonIcon = svg`<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>`;
+import './activity-list.js';
 import './site-card.js';
 import './site-list.js';
 import './site-overview.js';
@@ -22,6 +23,8 @@ import './site-overview.js';
 // the open site is in the address (#/site/<id>), so a reload or a shared link keeps it.
 // no site in the address is the landing page.
 const siteFromHash = () => decodeURIComponent(location.hash.match(/^#\/site\/(.+)$/)?.[1] ?? '');
+/** #/activity: the Activity page, every site's history. */
+const activityInHash = () => location.hash === '#/activity';
 
 interface LoginProvider {
   id: string;
@@ -54,12 +57,15 @@ export class DashboardAppElement extends LitElement {
     _signedOut: { state: true },
     _theme: { state: true },
     _selected: { state: true },
+    _activity: { state: true },
     _brand: { state: true },
   };
 
   declare _selected?: string;
+  declare _activity: boolean;
 
   #onHash = () => {
+    this._activity = activityInHash();
     const id = siteFromHash();
     if (!id) this._selected = undefined;
     else if (this._sites?.some((s) => s.id === id)) this._selected = id;
@@ -67,6 +73,7 @@ export class DashboardAppElement extends LitElement {
 
   #select(id: string) {
     this._selected = id;
+    this._activity = false;
     history.replaceState(null, '', `#/site/${encodeURIComponent(id)}`);
   }
 
@@ -74,7 +81,15 @@ export class DashboardAppElement extends LitElement {
   #home(e: Event) {
     e.preventDefault();
     this._selected = undefined;
+    this._activity = false;
     history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  #showActivity(e: Event) {
+    e.preventDefault();
+    this._selected = undefined;
+    this._activity = true;
+    history.replaceState(null, '', '#/activity');
   }
 
   declare _theme: Theme;
@@ -82,6 +97,7 @@ export class DashboardAppElement extends LitElement {
   constructor() {
     super();
     this._theme = getTheme();
+    this._activity = activityInHash();
   }
 
   #toggleTheme() {
@@ -203,6 +219,10 @@ export class DashboardAppElement extends LitElement {
         </span>
         ${me?.provider === 'dev' ? html`<uui-tag look="primary" color="warning">local dev login</uui-tag>` : nothing}
         <span class="spacer"></span>
+        ${this._sites
+          ? html`<a class="header-link ${this._activity ? 'active' : ''}" href="#/activity" @click=${(e: Event) => this.#showActivity(e)}
+              aria-current=${this._activity ? 'page' : 'false'}><uui-icon name="clipboard"></uui-icon>Activity</a>`
+          : nothing}
         <uui-button class="theme" compact look="primary"
           label=${this._theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           title=${this._theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -223,6 +243,13 @@ export class DashboardAppElement extends LitElement {
             <main>
               ${selected
                 ? keyed(selected.id, html`<uds-site-card .site=${selected} .allSites=${this._sites}></uds-site-card>`)
+                : this._activity
+                  ? html`<section class="activity">
+                      <h1>Activity</h1>
+                      <p class="muted">What people have done to the sites from the portal, newest first.</p>
+                      <uui-box><uds-activity-list .sites=${this._sites}
+                        @select=${(e: CustomEvent<string>) => this.#select(e.detail)}></uds-activity-list></uui-box>
+                    </section>`
                 : this._sites.length
                   ? html`<uds-site-overview .sites=${this._sites}
                       @select=${(e: CustomEvent<string>) => this.#select(e.detail)}></uds-site-overview>`
@@ -351,6 +378,23 @@ export class DashboardAppElement extends LitElement {
       overflow-y: auto;
       padding: var(--uui-size-layout-1);
     }
+    .activity h1 {
+      margin: 0 0 var(--uui-size-space-2);
+      font-size: var(--uui-type-h4-size, 1.5rem);
+    }
+    .header-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--uui-size-space-2);
+      padding: var(--uui-size-space-2) var(--uui-size-space-3);
+      border-radius: var(--uui-border-radius);
+      color: inherit;
+      text-decoration: none;
+    }
+    .header-link:hover,
+    .header-link.active {
+      background: rgb(255 255 255 / 0.12);
+    }
     /* the open site fills the pane and scrolls its own body under a fixed header */
     .split main {
       overflow: hidden;
@@ -363,6 +407,7 @@ export class DashboardAppElement extends LitElement {
       min-height: 0;
     }
     .split main > uds-site-overview,
+    .split main > .activity,
     .split main > p {
       overflow-y: auto;
       padding: var(--uui-size-layout-1);
