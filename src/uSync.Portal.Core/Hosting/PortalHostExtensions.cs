@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 
+using uSync.Portal.Activity;
 using uSync.Portal.Alerts;
 using uSync.Portal.Auth;
 using uSync.Portal.Components;
@@ -62,14 +63,18 @@ public static class PortalHostExtensions
         builder.Services.AddSingleton<SiteAuthenticators>();
         builder.Services.AddSingleton<SiteClient>();
         builder.Services.AddScoped<SiteActions>();
+        builder.Services.AddSingleton(PortalDataFolder.From(builder.Configuration, builder.Environment.ContentRootPath));
+        builder.Services.AddSingleton<ActivityLog>();
 
         // status for every site type: a type's own provider, or a plain request for its url.
         builder.Services.AddSingleton<HttpStatusProvider>();
         builder.Services.AddSingleton<SiteStatusService>();
+        // the https certificate's expiry, for every https site.
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<ISiteStatusContributor, CertificateStatus>();
         builder.Services.AddSingleton<ThumbnailService>();
 
         // alerts: checks run in the background and go to whichever channels are set up.
-        builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.Configure<AlertOptions>(builder.Configuration.GetSection(AlertOptions.Section));
         builder.Services.AddHttpClient(WebhookAlertChannel.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
         builder.Services.AddSingleton<IAlertCheck, StatusAlertCheck>();
@@ -125,6 +130,7 @@ public static class PortalHostExtensions
         app.MapAuthEndpoints();
         app.MapPortalInfo();
         app.MapPortalBrand();
+        app.MapActivity();
 
         var sites = app.MapGroup("/api/sites").RequireAuthorization(PortalAuth.AdminPolicy);
         sites.MapGet("", (SiteRegistry registry, SiteTypes types) => Results.Json(registry.All.Select(s => new

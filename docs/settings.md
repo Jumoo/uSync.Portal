@@ -24,6 +24,7 @@ The `uSync.Portal` package copies the schemas into the project folder on each bu
 | `Portal:Brand` | | The name and icon in the header. | [Name and icon](#name-and-icon) |
 | `Portal:ConfigPath` | the app's folder | A folder that holds `sites.json` and an optional `appsettings.json`. | [Docker](docker.md#the-config-folder) |
 | `Portal:KeysPath` | chosen by ASP.NET Core | A folder for the sign-in keys, so restarts and upgrades don't sign everyone out. | [Docker](docker.md#sign-in-keys) |
+| `Portal:DataPath` | `App_Data` in the app's folder | A folder the portal writes its own data to: the activity history. | [Activity](features.md#activity) |
 | `Thumbnails:Enabled` | `true` | Takes a screenshot of each site's home page for the Info view. Applies without a restart. | [Hosting](hosting.md#thumbnails) |
 | `Thumbnails:BrowserPath` | Edge or Chrome's usual path | The browser that takes the screenshots. | [Hosting](hosting.md#thumbnails) |
 | `Thumbnails:NoSandbox` | `false` | Starts the browser without its sandbox. Containers only. | [Hosting](hosting.md#containers) |

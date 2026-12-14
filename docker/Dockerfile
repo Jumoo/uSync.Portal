@@ -42,7 +42,8 @@ ENV Thumbnails__BrowserPath=/usr/bin/chromium \
     ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
     DOTNET_USE_POLLING_FILE_WATCHER=true \
     Portal__ConfigPath=/config \
-    Portal__KeysPath=/data/keys
+    Portal__KeysPath=/data/keys \
+    Portal__DataPath=/data
 
 VOLUME ["/data"]
 EXPOSE 8080

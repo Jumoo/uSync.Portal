@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 // the views share the portal's copy. Run from the repo root (the csproj does).
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-const views = ['umbraco-info', 'logs-panel', 'health-panel', 'index-panel', 'cache-panel'];
+const views = ['umbraco-info', 'umbraco-overview', 'logs-panel', 'health-panel', 'index-panel', 'cache-panel'];
 
 export default defineConfig({
   build: {

@@ -12,6 +12,26 @@
       "conditions": { "siteType": "umbraco" }
     },
     {
+      "type": "overviewColumn",
+      "alias": "uds.overviewColumn.umbracoErrors",
+      "name": "Umbraco errors in the last 24 hours",
+      "weight": 200,
+      "js": "umbraco-overview.js",
+      "elementName": "uds-umbraco-errors-cell",
+      "meta": { "label": "Log, last 24h" },
+      "conditions": { "siteType": "umbraco" }
+    },
+    {
+      "type": "overviewColumn",
+      "alias": "uds.overviewColumn.umbracoPackages",
+      "name": "Umbraco packages",
+      "weight": 100,
+      "js": "umbraco-overview.js",
+      "elementName": "uds-umbraco-packages-cell",
+      "meta": { "label": "Packages" },
+      "conditions": { "siteType": "umbraco" }
+    },
+    {
       "type": "siteView",
       "alias": "uds.siteView.logs",
       "name": "Log viewer",
